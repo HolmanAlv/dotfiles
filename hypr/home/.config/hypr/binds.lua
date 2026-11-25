@@ -7,13 +7,20 @@ local function bind(keys, list, action, opts)
     for _, k in ipairs(list) do hl.bind(k .. (keys ~= "" and (" + " .. keys) or ""), action, opts) end
 end
 
+-- Quickshell IPC with a fallback when qs is down (255), hung (timeout 124) or lacks the target ("Target not found.", rc 0).
+local function qs_or(call, fallback)
+    return sh(([[out=$(timeout 1 qs ipc call %s 2>&1) && [ -z "$out" ] || %s]]):format(call, fallback))
+end
+local launcher = qs_or("launcher toggle", "uwsm app -- rofi -show drun")
+local power = qs_or("power toggle", "wlogout -n -P 0")
+
 local WS_MAX = 4 -- fixed workspaces 1-4 (Ctrl+F5..F12 stay free for apps)
 
 -- ── Apps and launcher ────────────────────────────────────────────────
-hl.bind("SUPER + space", sh("qs ipc call launcher toggle"))
-hl.bind("ALT + F1", sh("qs ipc call launcher toggle"))
-hl.bind("ALT + F3", sh("qs ipc call launcher toggle"))
-hl.bind("CTRL + Escape", sh("qs ipc call launcher toggle"))
+hl.bind("SUPER + space", launcher)
+hl.bind("ALT + F1", launcher)
+hl.bind("ALT + F3", launcher)
+hl.bind("CTRL + Escape", launcher)
 hl.bind("ALT + F2", app("rofi -show run"))
 hl.bind("SUPER + R", app("rofi -show run"))
 hl.bind("CTRL + ALT + T", app("kitty"))
@@ -36,8 +43,8 @@ hl.bind("SUPER + SHIFT + S", sh("mkdir -p ~/Pictures/Screenshots; g=$(slurp) || 
 hl.bind("CTRL + ALT + L", sh("loginctl lock-session"))   -- hypridle runs hyprlock
 hl.bind("SUPER + L", sh("loginctl lock-session"))
 hl.bind("XF86PowerOff", sh("loginctl lock-session"))     -- logind ignores the key (hyprland-power.conf)
-hl.bind("CTRL + ALT + Delete", sh("qs ipc call power toggle"))
-hl.bind("SUPER + X", sh("qs ipc call power toggle"))
+hl.bind("CTRL + ALT + Delete", power)
+hl.bind("SUPER + X", power)
 hl.bind("CTRL + ALT + Escape", sh("hyprctl kill"))      -- click a window to kill it
 hl.bind("SUPER + CTRL + Escape", sh("hyprctl kill"))
 hl.bind("SUPER + B", sh([[p=$(powerprofilesctl get); case $p in performance) n=balanced;; balanced) n=power-saver;; *) n=performance;; esac; powerprofilesctl set $n && notify-send -a "Power profile" -i preferences-system-power "Power profile" "$n"]]))
@@ -77,9 +84,10 @@ hl.bind("SUPER + Tab", cycle(true)) -- old path, always available
 
 -- Alt+Tab → Quickshell switcher (Switcher.qml). Alt+Tab enters the "switcher" submap: Tab / Shift+Tab move,
 -- releasing Alt (left or right) or Return commits, Escape cancels. If qs does not answer within 1 s
--- (not running, hung, switcher not loaded), the shell falls back to the old cycle_next + bring_to_top, so Alt+Tab never goes dead.
+-- (not running, hung, switcher not loaded), the shell falls back to the old cycle_next + bring_to_top and leaves the
+-- submap (nothing would commit or cancel it), so Alt+Tab never goes dead.
 local function switcher(cmd, next)
-    return sh(([[out=$(timeout 1 qs ipc call switcher %s 2>&1) && [ -z "$out" ] || { hyprctl dispatch 'hl.dsp.window.cycle_next({ next = %s })'; hyprctl dispatch 'hl.dsp.window.bring_to_top()'; }]])
+    return sh(([[out=$(timeout 1 qs ipc call switcher %s 2>&1) && [ -z "$out" ] || { hyprctl dispatch 'hl.dsp.window.cycle_next({ next = %s })'; hyprctl dispatch 'hl.dsp.window.bring_to_top()'; hyprctl dispatch 'hl.dsp.submap("reset")'; }]])
         :format(cmd, tostring(next)))
 end
 local function switcher_open(cmd, next)

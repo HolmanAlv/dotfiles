@@ -56,4 +56,4 @@ hl.window_rule({
 })
 
 -- Focused windows: brighter bar and title (needs a `focus` match key; see task-6 report).
-hl.window_rule({ name = "hyprbars-focused", match = { focus = true }, ["hyprbars:bar_color"] = "rgb(1d0a0c)", ["hyprbars:title_color"] = "rgb(d9dce4)" })
+hl.window_rule({ name = "hyprbars-focused", match = { focus = true }, ["hyprbars:bar_color"] = "rgb(1d0a0c)", ["hyprbars:title_color"] = "rgb(e0262b)" })   -- Kaneda red title (spec 5.3)
