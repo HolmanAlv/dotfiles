@@ -1,0 +1,8 @@
+#!/bin/sh
+# akira-lock: Akira lock screen, its own Quickshell process (config: ~/.config/quickshell/lock/shell.qml).
+# QML_IMPORT_PATH makes the shared ~/.config/quickshell/akira importable as the "akira" module.
+# Software backend like the bar (quickshell.service): no NVIDIA GL context, far less memory.
+# Not exec'd on purpose: this script stays alive under its own name so hypridle's `pidof -x akira-lock` finds it.
+QT_QUICK_BACKEND=software QML_IMPORT_PATH="$HOME/.config/quickshell${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" \
+    qs -p "$HOME/.config/quickshell/lock/shell.qml"
+exit $?

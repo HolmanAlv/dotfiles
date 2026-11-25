@@ -98,3 +98,23 @@ function rankApps(query, apps) {
     out.sort(function (x, y) { return x.r - y.r || byName(x.a, y.a); });
     return out.slice(0, 50).map(function (o) { return o.a; });
 }
+
+function maskCells(len, max) {
+    max = max || 16;
+    return { filled: Math.min(len, max), total: Math.max(12, Math.min(max, len)) };
+}
+
+function capsText(on) {
+    return on ? "CAPS ON" : "CAPS OFF";
+}
+
+// hyprctl devices -j -> caps (any keyboard, to be safe) + active layout of the main keyboard, e.g. "US-INTL"
+function kbInfo(json) {
+    var kbs;
+    try { kbs = JSON.parse(json).keyboards || []; } catch (e) { kbs = []; }
+    var k = kbs.find(function (x) { return x.main; }) || kbs[0];
+    if (!k) return { caps: false, layout: "?" };
+    var i = k.active_layout_index || 0;
+    var lay = String(k.layout).split(",")[i] || "", vari = String(k.variant || "").split(",")[i] || "";
+    return { caps: kbs.some(function (x) { return x.capsLock; }), layout: (lay + (vari ? "-" + vari : "")).toUpperCase() };
+}

@@ -10,7 +10,7 @@ const src = readFileSync(path, "utf8").replace(/^\.pragma library.*$/m, "");
 const ctx = {};
 vm.runInNewContext(src, ctx);
 const { cornerCuts, cutPolygon, cpuPercent, memInfo, parseGpu, level, segments,
-  wsState, hostTag, wifiIcon, profileIcon, dockShouldShow, foldText, rankApps } = ctx;
+  wsState, hostTag, wifiIcon, profileIcon, dockShouldShow, foldText, rankApps, maskCells, capsText, kbInfo } = ctx;
 
 test("cornerCuts", () => {
   deepEqual(cornerCuts(false, ""), { tl: true, tr: true, br: true, bl: true });
@@ -137,4 +137,24 @@ test("rankApps", () => {
   equal(rankApps("pad", fx)[0].name, "Mousepad"); // substring of name
   equal(rankApps("kde", fx)[0].name, "Dolphin"); // id match
   equal(rankApps("", Array.from({ length: 80 }, (_, i) => ({ id: "a" + i, name: "A" + i, genericName: "", keywords: [] }))).length, 50);
+});
+
+test("maskCells", () => {
+  deepEqual(maskCells(0), { filled: 0, total: 12 });
+  deepEqual(maskCells(5), { filled: 5, total: 12 });
+  deepEqual(maskCells(14), { filled: 14, total: 14 });
+  deepEqual(maskCells(20), { filled: 16, total: 16 });
+});
+
+test("capsText", () => {
+  equal(capsText(true), "CAPS ON");
+  equal(capsText(false), "CAPS OFF");
+});
+
+test("kbInfo", () => {
+  const kb = (o) => ({ layout: "us", variant: "intl", active_layout_index: 0, capsLock: false, main: false, ...o });
+  deepEqual(kbInfo(JSON.stringify({ keyboards: [kb({}), kb({ main: true })] })), { caps: false, layout: "US-INTL" });
+  equal(kbInfo(JSON.stringify({ keyboards: [kb({ capsLock: true }), kb({ main: true })] })).caps, true); // any keyboard
+  equal(kbInfo(JSON.stringify({ keyboards: [kb({ main: true, layout: "us,es", variant: ",", active_layout_index: 1 })] })).layout, "ES");
+  deepEqual(kbInfo("not json"), { caps: false, layout: "?" });
 });
