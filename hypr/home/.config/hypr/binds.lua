@@ -73,9 +73,36 @@ local function cycle(next)
         hl.dispatch(hl.dsp.window.bring_to_top())
     end
 end
-hl.bind("ALT + Tab", cycle(true))
-hl.bind("ALT + SHIFT + Tab", cycle(false))
-hl.bind("SUPER + Tab", cycle(true))
+hl.bind("SUPER + Tab", cycle(true)) -- old path, always available
+
+-- Alt+Tab → Quickshell switcher (Switcher.qml). Alt+Tab enters the "switcher" submap: Tab / Shift+Tab move,
+-- releasing Alt commits, Escape cancels. If qs does not answer (not running, switcher not loaded),
+-- the shell falls back to the old cycle_next + bring_to_top, so Alt+Tab never goes dead.
+local function switcher(cmd, next)
+    return sh(([[out=$(qs ipc call switcher %s 2>&1) && [ -z "$out" ] || { hyprctl dispatch 'hl.dsp.window.cycle_next({ next = %s })'; hyprctl dispatch 'hl.dsp.window.bring_to_top()'; }]])
+        :format(cmd, tostring(next)))
+end
+local function switcher_open(cmd, next)
+    return function()
+        hl.dispatch(switcher(cmd, next))
+        hl.dispatch(hl.dsp.submap("switcher"))
+    end
+end
+local function switcher_end(cmd)
+    return function()
+        hl.dispatch(sh("qs ipc call switcher " .. cmd))
+        hl.dispatch(hl.dsp.submap("reset"))
+    end
+end
+hl.bind("ALT + Tab", switcher_open("next", true))
+hl.bind("ALT + SHIFT + Tab", switcher_open("prev", false))
+hl.define_submap("switcher", function()
+    hl.bind("ALT + Tab", switcher("next", true))
+    hl.bind("ALT + SHIFT + Tab", switcher("prev", false))
+    -- ignore_mods: Alt may be released while Shift is still held
+    hl.bind("Alt_L", switcher_end("commit"), { release = true, ignore_mods = true })
+    hl.bind("Escape", switcher_end("cancel"), { ignore_mods = true })
+end)
 
 hl.bind("SUPER + T", hl.dsp.window.float({ action = "toggle" }))
 hl.bind("ALT + F6", hl.dsp.window.pin({ action = "toggle" }))          -- all workspaces (floating only)

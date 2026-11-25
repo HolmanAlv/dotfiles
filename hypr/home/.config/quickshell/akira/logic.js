@@ -118,3 +118,15 @@ function kbInfo(json) {
     var lay = String(k.layout).split(",")[i] || "", vari = String(k.variant || "").split(",")[i] || "";
     return { caps: kbs.some(function (x) { return x.capsLock; }), layout: (lay + (vari ? "-" + vari : "")).toUpperCase() };
 }
+
+// Window addresses ordered most recently focused first; ones never focused keep their input order at the end.
+function mruOrder(addresses, focusHistory) {
+    var seen = focusHistory.filter(function (a, i) {
+        return addresses.indexOf(a) >= 0 && focusHistory.indexOf(a) === i;
+    });
+    return seen.concat(addresses.filter(function (a) { return seen.indexOf(a) < 0; }));
+}
+
+function nextIndex(i, n, step) {
+    return n > 0 ? ((i + step) % n + n) % n : -1;
+}

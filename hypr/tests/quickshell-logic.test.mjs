@@ -10,7 +10,8 @@ const src = readFileSync(path, "utf8").replace(/^\.pragma library.*$/m, "");
 const ctx = {};
 vm.runInNewContext(src, ctx);
 const { cornerCuts, cutPolygon, cpuPercent, memInfo, parseGpu, level, segments,
-  wsState, hostTag, wifiIcon, profileIcon, dockShouldShow, foldText, rankApps, maskCells, capsText, kbInfo } = ctx;
+  wsState, hostTag, wifiIcon, profileIcon, dockShouldShow, foldText, rankApps, maskCells, capsText, kbInfo,
+  mruOrder, nextIndex } = ctx;
 
 test("cornerCuts", () => {
   deepEqual(cornerCuts(false, ""), { tl: true, tr: true, br: true, bl: true });
@@ -158,4 +159,17 @@ test("kbInfo", () => {
   equal(kbInfo(JSON.stringify({ keyboards: [kb({ capsLock: true }), kb({ main: true })] })).caps, true); // any keyboard
   equal(kbInfo(JSON.stringify({ keyboards: [kb({ main: true, layout: "us,es", variant: ",", active_layout_index: 1 })] })).layout, "ES");
   deepEqual(kbInfo("not json"), { caps: false, layout: "?" });
+});
+
+test("mruOrder", () => {
+  deepEqual(mruOrder(["a", "b", "c"], ["c", "a"]), ["c", "a", "b"]);
+  deepEqual(mruOrder(["a", "b"], ["x", "b", "b"]), ["b", "a"]); // closed and duplicate history entries ignored
+  deepEqual(mruOrder([], ["a"]), []);
+});
+
+test("nextIndex", () => {
+  equal(nextIndex(2, 3, 1), 0);
+  equal(nextIndex(0, 3, -1), 2);
+  equal(nextIndex(0, 0, 1), -1);
+  equal(nextIndex(0, 1, 1), 0);
 });
