@@ -7,13 +7,15 @@ import "akira"
 
 ShellRoot {
     Launcher {}
+    NotificationCenter { id: notifCenter }
+    NotificationPopups { center: notifCenter }
     Variants {
         // No bar/dock on the Sunshine virtual screens (tablet, third screen).
         model: Quickshell.screens.filter(s => !s.name.startsWith("Virtual-"))
         delegate: Component {
             Scope {
                 required property var modelData
-                Bar { screen: modelData }
+                Bar { screen: modelData; notifs: notifCenter }
                 Dock { screen: modelData }
             }
         }

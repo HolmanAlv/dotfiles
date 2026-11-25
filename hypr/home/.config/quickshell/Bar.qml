@@ -7,6 +7,7 @@ import "bar"
 
 PanelWindow {
     id: bar
+    required property var notifs
     anchors { top: true; left: true; right: true }
     implicitHeight: Theme.barHeight
     color: "transparent"
@@ -77,7 +78,7 @@ PanelWindow {
             tip: sensors.gpu ? "VRAM  " + sensors.gpu.vramUsedMiB + " / " + sensors.gpu.vramTotalMiB + " MiB" : "GPU  n/a"
         }
         Divider {}
-        StatusIcons {}
+        StatusIcons { notifs: bar.notifs; screen: bar.screen }
         Divider {}
         Item {
             id: chev

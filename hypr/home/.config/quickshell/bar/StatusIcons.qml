@@ -8,6 +8,8 @@ import "../akira"
 
 Row {
     id: root
+    required property var notifs
+    property var screen
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var source: Pipewire.defaultAudioSource
     PwObjectTracker { objects: [root.sink, root.source] }
@@ -67,4 +69,5 @@ Row {
         // click cycles saver -> balanced -> performance (same as Super+B)
         onClicked: PowerProfiles.profile = (PowerProfiles.profile + 1) % (PowerProfiles.hasPerformanceProfile ? 3 : 2)
     }
+    BellIcon { center: root.notifs; screen: root.screen }
 }
