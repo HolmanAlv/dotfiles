@@ -11,10 +11,14 @@ Item {
     property color fillColor: Theme.panelAlpha
     property color borderColor: Theme.line2
     property real borderWidth: 1.5
+    property var cutsOverride: null      // e.g. {tl:true,tr:false,br:false,bl:false}; replaces Logic.cornerCuts
+    property var bracketCorners: []      // extra bracket corners: "tl" "tr" "br" "bl"
     default property alias content: holder.data
 
-    readonly property var pts: Logic.cutPolygon(width, height, chamfer,
-        Logic.cornerCuts(tab !== "", brackets)).map(function (p) { return Qt.point(p[0], p[1]); })
+    // Polygon inset by half the stroke so the whole border stays inside the item.
+    readonly property var pts: Logic.cutPolygon(width - borderWidth, height - borderWidth, chamfer,
+        cutsOverride || Logic.cornerCuts(tab !== "", brackets)).map(function (p) {
+            return Qt.point(p[0] + borderWidth / 2, p[1] + borderWidth / 2); })
 
     Shape {
         anchors.fill: parent
@@ -47,8 +51,9 @@ Item {
         Rectangle { color: Theme.red; width: 9; height: 2; y: parent.flipY ? 7 : 0 }
         Rectangle { color: Theme.red; width: 2; height: 9; x: parent.flipX ? 7 : 0 }
     }
-    Mark { visible: root.brackets === "main"; x: 4; y: 4 }
-    Mark { visible: root.brackets === "main"; flipX: true; flipY: true; x: root.width - 13; y: root.height - 13 }
-    Mark { visible: root.brackets === "mirror"; flipX: true; x: root.width - 13; y: 4 }
-    Mark { visible: root.brackets === "mirror"; flipY: true; x: 4; y: root.height - 13 }
+    function has(c) { return bracketCorners.indexOf(c) >= 0 }
+    Mark { visible: root.brackets === "main" || root.has("tl"); x: 4; y: 4 }
+    Mark { visible: root.brackets === "main" || root.has("br"); flipX: true; flipY: true; x: root.width - 13; y: root.height - 13 }
+    Mark { visible: root.brackets === "mirror" || root.has("tr"); flipX: true; x: root.width - 13; y: 4 }
+    Mark { visible: root.brackets === "mirror" || root.has("bl"); flipY: true; x: 4; y: root.height - 13 }
 }

@@ -3,12 +3,17 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
 import QtQuick
+import QtQuick.Effects
+import "akira"
+import "akira/logic.js" as Logic
 
 // Vertical dock on the right edge, drawn over windows (reserves no space).
 // "Dodge windows" like Plasma: hidden while a window on the visible workspace overlaps it,
 // shown again when the pointer hits the right edge, hidden again when the pointer leaves it.
 // Pinned apps + open apps. Click: launch / focus + raise / cycle windows / restore from special:min.
-// Middle click: new instance. Dots = open windows; faded dots = minimized.
+// Middle click: new instance. Red squares = open windows; faded = minimized.
+// One always-mapped layer window; the content slides in/out on x and the input mask follows it,
+// so a hidden dock only catches the 1 px edge strip and clicks pass through everywhere else.
 Scope {
     id: root
     property ShellScreen screen
@@ -56,6 +61,10 @@ Scope {
     readonly property int dockWidth: 52
     readonly property int dockHeight: col.height + 16
     readonly property var hmon: Hyprland.monitorFor(screen)
+    readonly property bool fullscreen: {
+        const ws = hmon && hmon.activeWorkspace
+        return !!ws && ws.toplevels.values.some(t => t.lastIpcObject && t.lastIpcObject.fullscreen > 0)
+    }
 
     // Window geometry (lastIpcObject) only updates on refresh; Hyprland sends no event while a floating
     // window is dragged or resized, so poll too. ponytail: 2 Hz poll, go event-only if Hyprland adds geometry events.
@@ -80,85 +89,94 @@ Scope {
         })
     }
     property bool revealed: false
+    readonly property bool shown: Logic.dockShouldShow(covered, revealed, fullscreen)
     Timer { id: hideTimer; interval: 600; onTriggered: if (!hover.hovered) root.revealed = false }
-
-    // 1 px trigger strip on the right edge, as tall as the dock: only exists while the dock is hidden.
-    PanelWindow {
-        screen: root.screen
-        visible: root.covered && !root.revealed
-        anchors.right: true
-        exclusionMode: ExclusionMode.Ignore
-        implicitWidth: 1
-        implicitHeight: root.dockHeight
-        color: "transparent"
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            onEntered: { root.revealed = true; hideTimer.restart() } // hides again if the pointer never reaches the dock
-        }
-    }
 
     PanelWindow {
         id: dock
         screen: root.screen
-        visible: !root.covered || root.revealed
         anchors.right: true
         exclusionMode: ExclusionMode.Ignore // over windows, no reserved space
         WlrLayershell.namespace: "dock"
         implicitWidth: root.dockWidth
         implicitHeight: root.dockHeight
         color: "transparent"
+        mask: Region { item: root.shown ? content : edgeStrip }
 
-        HoverHandler {
-            id: hover
-            onHoveredChanged: if (!hovered && root.revealed) hideTimer.restart()
+        // 1 px hover strip on the right edge (only receives input while the dock is hidden)
+        Item {
+            id: edgeStrip
+            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+            width: 1
+            HoverHandler {
+                enabled: !root.fullscreen
+                onHoveredChanged: if (hovered) { root.revealed = true; hideTimer.restart() } // hides again if the pointer never reaches the dock
+            }
         }
 
-        Rectangle {
-            anchors.fill: parent
-            anchors.rightMargin: 4
-            radius: 8
-            color: "#101014"
-        }
+        Item {
+            id: content
+            width: root.dockWidth
+            height: parent.height
+            x: root.shown ? 0 : root.dockWidth
+            Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-        Column {
-            id: col
-            anchors.centerIn: parent
-            anchors.horizontalCenterOffset: -2
-            spacing: 6
-            Repeater {
-                model: root.apps
-                delegate: Item {
-                    id: cell
-                    required property var modelData
-                    readonly property var entry: (DesktopEntries.applications.values, DesktopEntries.byId(modelData.id) || DesktopEntries.heuristicLookup(modelData.id))
-                    width: 44; height: 40
+            HoverHandler {
+                id: hover
+                onHoveredChanged: if (!hovered && root.revealed) hideTimer.restart()
+            }
 
-                    IconImage {
-                        anchors.verticalCenter: parent.verticalCenter
-                        x: 2
-                        implicitSize: 34
-                        source: Quickshell.iconPath(cell.entry ? cell.entry.icon : cell.modelData.id, "application-x-executable")
-                    }
-                    Column { // window dots on the screen-edge side
-                        anchors { verticalCenter: parent.verticalCenter; right: parent.right }
-                        spacing: 3
-                        Repeater {
-                            model: cell.modelData.windows.slice(0, 3)
-                            delegate: Rectangle {
-                                required property var modelData
-                                width: 3; height: 5; radius: 1
-                                color: "#e0262b"
-                                opacity: root.minimized(modelData) ? 0.35 : 1
+            // right edge touches the screen: only the top-left is cut, bottom-left gets the red bracket
+            CutPanel {
+                anchors.fill: parent
+                chamfer: 14
+                borderColor: "#88e0262b"
+                cutsOverride: ({ tl: true, tr: false, br: false, bl: false })
+                bracketCorners: ["bl"]
+            }
+
+            Column {
+                id: col
+                anchors.centerIn: parent
+                spacing: 7
+                Repeater {
+                    model: root.apps
+                    delegate: Item {
+                        id: cell
+                        required property var modelData
+                        readonly property var entry: (DesktopEntries.applications.values, DesktopEntries.byId(modelData.id) || DesktopEntries.heuristicLookup(modelData.id))
+                        readonly property bool focused: modelData.windows.indexOf(Hyprland.activeToplevel) >= 0
+                        width: 40; height: 30
+
+                        Rectangle { anchors.fill: parent; color: "#1ce0262b"; visible: cell.focused }
+                        IconImage {
+                            anchors.centerIn: parent
+                            implicitSize: 26
+                            opacity: cell.focused || mouse.containsMouse ? 1 : 0.55
+                            source: Quickshell.iconPath(cell.entry ? cell.entry.icon : cell.modelData.id, "application-x-executable")
+                        }
+                        Column { // window indicators on the screen-edge side
+                            anchors { verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: 1 }
+                            spacing: 2
+                            Repeater {
+                                model: cell.modelData.windows.slice(0, 3)
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    width: 4; height: 4
+                                    color: Theme.red
+                                    opacity: root.minimized(modelData) ? 0.35 : 1
+                                }
                             }
                         }
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                        onClicked: mouse => {
-                            if (mouse.button === Qt.MiddleButton || !cell.modelData.windows.length) root.launch(cell.modelData.id)
-                            else root.focus(cell.modelData.windows)
+                        MouseArea {
+                            id: mouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                            onClicked: mouse => {
+                                if (mouse.button === Qt.MiddleButton || !cell.modelData.windows.length) root.launch(cell.modelData.id)
+                                else root.focus(cell.modelData.windows)
+                            }
                         }
                     }
                 }
