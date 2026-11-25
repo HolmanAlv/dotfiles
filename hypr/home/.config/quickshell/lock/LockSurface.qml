@@ -13,6 +13,7 @@ WlSessionLockSurface {
     SystemClock { id: clock; precision: SystemClock.Seconds }
     readonly property real u: width / 100     // 1 % of screen width (the mockup's cqw)
     readonly property real ks: Math.max(10, 1.05 * u)
+    readonly property var loc: Qt.locale((Quickshell.env("LC_TIME") || "").split(".")[0])   // day names follow LC_TIME (es_CO), not LANG
 
     function em(s, c) { return "<font color='" + (c || Theme.fg) + "'>" + s + "</font>" }
 
@@ -81,8 +82,27 @@ WlSessionLockSurface {
         }
     }
 
-    // clock
-    TextMetrics { id: digit0; text: "0"; font.family: Theme.display; font.bold: true; font.pixelSize: 11 * surf.u }
+    // clock: every digit in a fixed-width box so the clock never jitters
+    component Digits: Row {
+        id: dr
+        property string str
+        property real size
+        property real lh: 1
+        property color color: Theme.fg
+        TextMetrics { id: zero; text: "0"; font.family: Theme.display; font.bold: true; font.pixelSize: dr.size }
+        Repeater {
+            model: dr.str.split("")
+            Text {
+                required property string modelData
+                width: /\d/.test(modelData) ? zero.advanceWidth : implicitWidth
+                horizontalAlignment: Text.AlignHCenter
+                text: modelData
+                color: dr.color
+                font: zero.font
+                lineHeight: dr.lh
+            }
+        }
+    }
     Column {
         anchors.horizontalCenter: parent.horizontalCenter
         y: 0.24 * surf.height
@@ -90,32 +110,14 @@ WlSessionLockSurface {
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 0.4 * surf.u
-            Row {   // fixed-width digits so the clock never jitters
-                Repeater {
-                    model: Qt.formatTime(clock.date, "HH:mm").split("")
-                    Text {
-                        required property string modelData
-                        width: /\d/.test(modelData) ? digit0.advanceWidth : implicitWidth
-                        horizontalAlignment: Text.AlignHCenter
-                        text: modelData
-                        color: Theme.fg
-                        font: digit0.font
-                        lineHeight: 0.9
-                    }
-                }
-            }
-            Text {
-                y: 1.2 * surf.u
-                text: Qt.formatTime(clock.date, "ss")
-                color: Theme.red
-                font.family: Theme.display; font.bold: true; font.pixelSize: 3 * surf.u
-            }
+            Digits { str: Qt.formatTime(clock.date, "HH:mm"); size: 11 * surf.u; lh: 0.9 }
+            Digits { y: 1.2 * surf.u; str: Qt.formatTime(clock.date, "ss"); size: 3 * surf.u; color: Theme.red }
         }
         Item { width: 1; height: 0.6 * surf.u }
         K { anchors.horizontalCenter: parent.horizontalCenter; text: "OPERATOR // " + surf.em((Quickshell.env("USER") || "").toUpperCase()) }
         K {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: surf.em(Qt.formatDate(clock.date, "dd.MM.yy")) + " " + Qt.formatDate(clock.date, "ddd").toUpperCase()
+            text: surf.em(surf.loc.toString(clock.date, "dd.MM.yy")) + " " + surf.loc.toString(clock.date, "ddd").toUpperCase()
         }
     }
 

@@ -23,4 +23,5 @@ while [ ! -e "$M" ]; do
     fi
     sleep 0.1
 done
-wait "$QS"
+# Confirmed lock: a clean unlock exits 0; a crash (non-zero) hands the session to hyprlock (allow_session_lock_restore).
+wait "$QS" || exec hyprlock
