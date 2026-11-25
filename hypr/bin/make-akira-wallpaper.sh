@@ -26,6 +26,6 @@ magick "$T/s1.png" "$T/s2.png" "$T/s3.png" "$T/s4.png" -append "$T/grad.png"
 # Vignette centred at 75% x, 55% y: oversized radial gradient cropped so its centre lands there.
 magick -size "$((W * 2))x$((H * 2))" radial-gradient:white-gray45 -crop "${W}x${H}+$((W / 4))+$((H * 45 / 100))" +repage "$T/vig.png"
 magick "$T/grad.png" "$T/poster.png" -geometry "+$X0+0" -composite \
-    -modulate 42,115 "$T/vig.png" -compose multiply -composite "$OUT/akira-poster-dark.png"
+    -fill black -colorize 58% -modulate 100,115,100 "$T/vig.png" -compose multiply -composite "$OUT/akira-poster-dark.png"
 magick "$OUT/akira-poster-dark.png" -blur 0x18 "$OUT/akira-poster-dark-blur.png"
 echo "wrote $OUT/akira-poster-dark.png and $OUT/akira-poster-dark-blur.png"
