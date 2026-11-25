@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert, { equal } from "node:assert/strict";
+// results come from another vm realm: normalise prototypes before deepEqual
+const deepEqual = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const path = new URL("../home/.config/quickshell/akira/logic.js", import.meta.url);
+const src = readFileSync(path, "utf8").replace(/^\.pragma library.*$/m, "");
+const ctx = {};
+vm.runInNewContext(src, ctx);
+const { cornerCuts, cutPolygon, cpuPercent, memInfo, parseGpu, level, segments,
+  wsState, hostTag, wifiIcon, profileIcon, dockShouldShow } = ctx;
+
+test("cornerCuts", () => {
+  deepEqual(cornerCuts(false, ""), { tl: true, tr: true, br: true, bl: true });
+  deepEqual(cornerCuts(true, ""), { tl: false, tr: true, br: true, bl: true });
+  deepEqual(cornerCuts(false, "main"), { tl: false, tr: true, br: false, bl: true });
+  deepEqual(cornerCuts(false, "mirror"), { tl: true, tr: false, br: true, bl: false });
+});
+
+test("cutPolygon", () => {
+  deepEqual(cutPolygon(100, 50, 10, { tl: true, tr: false, br: false, bl: false }),
+    [[10, 0], [100, 0], [100, 50], [0, 50], [0, 10]]);
+  equal(cutPolygon(100, 50, 10, cornerCuts(false, "")).length, 8);
+});
+
+test("cpuPercent", () => {
+  equal(cpuPercent("cpu  100 0 100 800 0 0 0 0", "cpu  150 0 150 900 0 0 0 0"), 50);
+  equal(cpuPercent("cpu  1 0 1 1 0 0 0 0", "cpu  1 0 1 1 0 0 0 0"), 0);
+});
+
+test("memInfo", () => {
+  const m = memInfo("MemTotal: 16000000 kB\nMemFree: 1 kB\nMemAvailable: 4000000 kB\n");
+  equal(m.ratio, 0.75);
+});
+
+test("parseGpu", () => {
+  deepEqual(parseGpu("54, 1200, 4096"), { temp: 54, vramUsedMiB: 1200, vramTotalMiB: 4096 });
+  equal(parseGpu("[N/A], [N/A], [N/A]"), null);
+  equal(parseGpu(""), null);
+});
+
+test("level", () => {
+  equal(level(75, 75, 90), "normal");
+  equal(level(76, 75, 90), "warn");
+  equal(level(91, 75, 90), "crit");
+});
+
+test("segments", () => {
+  equal(segments(0.5, 5), 3);
+  equal(segments(1.7, 5), 5);
+  equal(segments(-1, 5), 0);
+});
+
+test("misc", () => {
+  equal(wsState(2, 2, [1, 2]), "active");
+  equal(wsState(1, 2, [1, 2]), "occupied");
+  equal(wsState(3, 2, [1, 2]), "empty");
+  equal(hostTag(1), "NC//01");
+  equal(hostTag(12), "NC//12");
+  equal(wifiIcon(false, 1), "wifi-off");
+  equal(wifiIcon(true, 0.2), "wifi-1");
+  equal(wifiIcon(true, 0.5), "wifi-2");
+  equal(wifiIcon(true, 0.9), "wifi-3");
+  equal(profileIcon(0), "saver");
+  equal(profileIcon(2), "perf");
+  equal(dockShouldShow(true, true, true), false);
+  equal(dockShouldShow(false, false, false), true);
+  equal(dockShouldShow(true, false, false), false);
+});
