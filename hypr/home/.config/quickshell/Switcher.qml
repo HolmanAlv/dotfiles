@@ -18,7 +18,6 @@ Scope {
     property int sel: -1
     property bool active: false
     property bool shown: false
-    property double commitAt: 0 // a commit that arrived before its `next` (two qs processes racing on a fast tap)
 
     function remember() {
         const t = Hyprland.activeToplevel
@@ -40,7 +39,8 @@ Scope {
             const ts = Hyprland.toplevels.values.filter(t => t.lastIpcObject && t.lastIpcObject.address)
             const act = Hyprland.activeToplevel
             const order = Logic.mruOrder(ts.map(t => t.address), (act ? [act.address] : []).concat(history))
-            list = order.map(a => ts.find(t => t.address === a))
+            const all = order.map(a => ts.find(t => t.address === a))
+            list = all.filter(t => !minimized(t)).concat(all.filter(t => minimized(t))) // minimized last: a tap never undoes Alt+F9
             if (!list.length) return
             active = true
             sel = 0
@@ -49,28 +49,35 @@ Scope {
             shown = list.length > 1 // a second Tab means the user is choosing: show now
         }
         sel = Logic.nextIndex(sel, list.length, d)
-        if (Date.now() - commitAt < 300) commit()
+        watchdog.restart()
     }
 
     function close() {
-        active = false; shown = false; showTimer.stop(); list = []; sel = -1
+        active = false; shown = false; showTimer.stop(); watchdog.stop(); list = []; sel = -1
     }
 
     // Same dispatches as Dock.qml focus(): restore from special:min, focus (switches workspace), raise.
     function commit() {
-        if (!active) { commitAt = Date.now(); return }
+        if (!active) return // stale commit (its `next` was lost or comes later): ignore
         const t = list[sel]
         close()
-        commitAt = 0
-        if (!t || t === Hyprland.activeToplevel) return
+        if (!t || (t === Hyprland.activeToplevel && !minimized(t))) return // a focused window in a shown special:min still gets restored
         const addr = `address:0x${t.address}`
-        if (minimized(t) && Hyprland.focusedWorkspace)
-            Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${Hyprland.focusedWorkspace.id}, window = "${addr}" })`)
+        // Restore into the monitor's regular workspace, resolved by Hyprland's Lua: Quickshell reports
+        // special:min as the active workspace while it is shown.
+        if (minimized(t))
+            Hyprland.dispatch(`hl.dsp.window.move({ workspace = hl.get_active_monitor().active_workspace.id, window = "${addr}" })`)
         Hyprland.dispatch(`hl.dsp.focus({ window = "${addr}" })`)
         Hyprland.dispatch(`hl.dsp.window.alter_zorder({ mode = "top", window = "${addr}" })`)
     }
 
     Timer { id: showTimer; interval: 150; onTriggered: root.shown = root.list.length > 1 }
+    // A lost commit/cancel (swallowed key release) must not leave the submap or the overlay stuck.
+    Timer {
+        id: watchdog
+        interval: 10000
+        onTriggered: { Hyprland.dispatch(`hl.dsp.submap("reset")`); root.close() }
+    }
 
     IpcHandler {
         target: "switcher"
