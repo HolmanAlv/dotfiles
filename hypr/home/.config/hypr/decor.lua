@@ -34,6 +34,9 @@ hl.plugin.hyprbars.add_button({ bg_color = "rgb(3a3f50)", fg_color = "rgb(0a0a0a
 -- No bar: tiled, fullscreen, and apps that draw their own frame (browsers, Discord, Steam, games, Unity).
 hl.window_rule({ name = "hyprbars-no-bar-tiled", match = { float = false }, ["hyprbars:no_bar"] = true })
 hl.window_rule({ name = "hyprbars-no-bar-fullscreen", match = { fullscreen = true }, ["hyprbars:no_bar"] = true })
+-- Games that declare the game content type never get a bar, even when floating.
+hl.window_rule({ name = "hyprbars-no-bar-game", match = { content = "game" }, ["hyprbars:no_bar"] = true })
+-- ponytail: native games that do not declare the content type are only covered by the class list below; add classes as found.
 hl.window_rule({
     name  = "hyprbars-no-bar-apps",
     match = { class = "^(brave-browser|brave-origin|google-chrome|Google-chrome|zen|discord|steam|steam_app_.*|gamescope|Unity|unityhub|.*\\.exe)$" },
