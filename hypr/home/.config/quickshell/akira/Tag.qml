@@ -1,0 +1,32 @@
+import QtQuick
+import QtQuick.Shapes
+
+Item {
+    id: root
+    property string text: ""
+    height: 16
+    property real fontSize: 9.5
+    width: label.implicitWidth + 8 + height / 2
+
+    Shape {
+        anchors.fill: parent
+        ShapePath {
+            fillColor: Theme.red
+            strokeColor: "transparent"
+            PathPolyline {
+                path: [Qt.point(0, 0), Qt.point(root.width, 0),
+                       Qt.point(root.width - root.height / 2, root.height), Qt.point(0, root.height)]
+            }
+        }
+    }
+    Text {
+        id: label
+        x: 5
+        anchors.verticalCenter: parent.verticalCenter
+        text: root.text
+        color: "black"
+        font.family: Theme.display
+        font.bold: true
+        font.pixelSize: Math.round(root.fontSize)
+    }
+}

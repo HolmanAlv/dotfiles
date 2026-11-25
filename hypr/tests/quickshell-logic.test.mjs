@@ -69,3 +69,37 @@ test("misc", () => {
   equal(dockShouldShow(false, false, false), true);
   equal(dockShouldShow(true, false, false), false);
 });
+
+const iconsSrc = readFileSync(new URL("../home/.config/quickshell/akira/icons.js", import.meta.url), "utf8")
+  .replace(/^\.pragma library.*$/m, "");
+const ictx = {};
+vm.runInNewContext(iconsSrc + "\nthis.ICONS = ICONS;", ictx);
+const ICONS = ictx.ICONS;
+const NAMES = ["cpu", "ram", "gpu", "down", "wifi-1", "wifi-2", "wifi-3", "wifi-off", "ethernet", "bt",
+  "bt-off", "vol", "vol-mute", "mic", "mic-mute", "saver", "balanced", "perf", "bell", "bell-dnd", "chev"];
+
+test("icons: all names exist", () => {
+  for (const n of NAMES) assert.ok(Array.isArray(ICONS[n]) && ICONS[n].length > 0, n);
+});
+
+test("icons: straight segments only, inside 0..16", () => {
+  for (const n of NAMES) for (const e of ICONS[n]) {
+    assert.match(e.d, /^[MmLlHhVvZz0-9 .,-]+$/, n);
+    // absolute coords only matter for bounds; relative ones are checked by walking the path
+    let x = 0, y = 0, sx = 0, sy = 0;
+    const toks = e.d.match(/[A-Za-z]|-?\d*\.?\d+/g);
+    let i = 0, cmd = "";
+    const num = () => Number(toks[i++]);
+    const chk = (v) => assert.ok(v >= -1e-9 && v <= 16 + 1e-9, `${n}: ${v} in ${e.d}`);
+    while (i < toks.length) {
+      if (/[A-Za-z]/.test(toks[i])) cmd = toks[i++];
+      if (/[Zz]/.test(cmd)) { x = sx; y = sy; continue; }
+      if (cmd === "M" || cmd === "L") { x = num(); y = num(); }
+      else if (cmd === "m" || cmd === "l") { x += num(); y += num(); }
+      else if (cmd === "H") x = num(); else if (cmd === "h") x += num();
+      else if (cmd === "V") y = num(); else if (cmd === "v") y += num();
+      if (cmd === "M" || cmd === "m") { sx = x; sy = y; cmd = cmd === "M" ? "L" : "l"; }
+      chk(x); chk(y);
+    }
+  }
+});
