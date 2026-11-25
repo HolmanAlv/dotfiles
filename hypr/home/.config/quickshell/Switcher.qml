@@ -18,6 +18,7 @@ Scope {
     property int sel: -1
     property bool active: false
     property bool shown: false
+    property double commitAt: 0 // a commit that arrived before its `next` (two qs processes racing on a fast tap)
 
     function remember() {
         const t = Hyprland.activeToplevel
@@ -50,6 +51,7 @@ Scope {
         }
         sel = Logic.nextIndex(sel, list.length, d)
         watchdog.restart()
+        if (Date.now() - commitAt < 300) commit() // the tap's commit got here first
     }
 
     function close() {
@@ -58,9 +60,10 @@ Scope {
 
     // Same dispatches as Dock.qml focus(): restore from special:min, focus (switches workspace), raise.
     function commit() {
-        if (!active) return // stale commit (its `next` was lost or comes later): ignore
+        if (!active) { commitAt = Date.now(); return } // honoured only by a `next` within 300 ms
         const t = list[sel]
         close()
+        commitAt = 0
         if (!t || (t === Hyprland.activeToplevel && !minimized(t))) return // a focused window in a shown special:min still gets restored
         const addr = `address:0x${t.address}`
         // Restore into the monitor's regular workspace, resolved by Hyprland's Lua: Quickshell reports
