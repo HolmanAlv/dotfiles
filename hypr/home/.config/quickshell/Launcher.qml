@@ -71,7 +71,7 @@ Scope {
                         Keys.onPressed: e => {
                             const n = root.results.length
                             if (e.key === Qt.Key_Escape) root.open = false
-                            else if (e.key === Qt.Key_Down || (e.key === Qt.Key_Tab && !(e.modifiers & Qt.ShiftModifier))) root.sel = Math.min(root.sel + 1, n - 1)
+                            else if (e.key === Qt.Key_Down || (e.key === Qt.Key_Tab && !(e.modifiers & Qt.ShiftModifier))) root.sel = Math.max(0, Math.min(root.sel + 1, n - 1))
                             else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab) root.sel = Math.max(root.sel - 1, 0)
                             else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && n > 0) root.launch(root.results[root.sel].id)
                             else return
@@ -117,7 +117,7 @@ Scope {
                         MouseArea {
                             anchors.fill: parent
                             hoverEnabled: true
-                            onEntered: root.sel = row.index
+                            onPositionChanged: root.sel = row.index
                             onClicked: root.launch(row.modelData.id)
                         }
                     }

@@ -4,8 +4,8 @@ import QtQuick.Shapes
 Item {
     id: root
     property string text: ""
-    height: 16
-    property real fontSize: 9.5
+    height: 18
+    property real fontSize: 11
     width: label.implicitWidth + 8 + height / 2
 
     Shape {
@@ -27,6 +27,7 @@ Item {
         color: "black"
         font.family: Theme.display
         font.bold: true
+        font.hintingPreference: Font.PreferFullHinting
         font.pixelSize: Math.round(root.fontSize)
     }
 }
