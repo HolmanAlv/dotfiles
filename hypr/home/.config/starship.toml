@@ -1,9 +1,9 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
-# Two-line framed prompt · Tokyo Night palette (red-leaning, matches the desktop)
+# Two-line framed prompt · Akira palette (matches the desktop)
 #   ╭─  holman in 󰉋 ~/proyectos/web on  main [!2] via  v3.13 took 3s
 #   ╰─❯
-palette = "tokyo_night"
+palette = "akira"
 add_newline = true
 
 format = """
@@ -90,6 +90,36 @@ surface0 = "#24283b"
 base = "#1a1b26"
 mantle = "#16161e"
 crust = "#0f0f14"
+
+# Akira colors under Catppuccin key names, so module styles stay unchanged.
+# Warm keys are the poster red; the frame (overlay1) is a dim red.
+[palettes.akira]
+rosewater = "#e65256"
+flamingo = "#f0a040"
+pink = "#c24a9c"
+mauve = "#e0262b"
+red = "#e0262b"
+maroon = "#e0262b"
+peach = "#f0a040"
+yellow = "#f0a040"
+green = "#5fa096"
+teal = "#5fa096"
+sky = "#3fd0d8"
+sapphire = "#3fd0d8"
+blue = "#4f86d9"
+lavender = "#c24a9c"
+text = "#d9dce4"
+subtext1 = "#d9dce4"
+subtext0 = "#6b7080"
+overlay2 = "#6b7080"
+overlay1 = "#8a1a1e"
+overlay0 = "#2a2f3e"
+surface2 = "#2a2f3e"
+surface1 = "#1d2130"
+surface0 = "#0d0f15"
+base = "#0b0c11"
+mantle = "#0d0f15"
+crust = "#07080c"
 
 [palettes.catppuccin_mocha]
 rosewater = "#f5e0dc"

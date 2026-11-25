@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Akira palette for GtkSourceView (Mousepad) -->
+<style-scheme id="akira" _name="Akira" version="1.0">
+  <author>holman</author>
+  <description>Asphalt background, poster red selection, cyan and neon accents</description>
+
+  <color name="asphalt" value="#07080c"/>
+  <color name="panel"   value="#0d0f15"/>
+  <color name="line"    value="#1d2130"/>
+  <color name="fg"      value="#d9dce4"/>
+  <color name="dim"     value="#6b7080"/>
+  <color name="red"     value="#e0262b"/>
+  <color name="poster"  value="#5c0709"/>
+  <color name="cyan"    value="#3fd0d8"/>
+  <color name="neon"    value="#c24a9c"/>
+  <color name="amber"   value="#f0a040"/>
+  <color name="teal"    value="#5fa096"/>
+  <color name="blue"    value="#4f86d9"/>
+
+  <style name="text"                  foreground="fg" background="asphalt"/>
+  <style name="selection"             foreground="fg" background="poster"/>
+  <style name="selection-unfocused"   foreground="fg" background="line"/>
+  <style name="cursor"                foreground="red"/>
+  <style name="current-line"          background="panel"/>
+  <style name="line-numbers"          foreground="dim" background="panel"/>
+  <style name="current-line-number"   foreground="red" background="panel" bold="true"/>
+  <style name="draw-spaces"           foreground="line"/>
+  <style name="right-margin"          foreground="line"/>
+  <style name="bracket-match"         foreground="fg" background="line" bold="true"/>
+  <style name="bracket-mismatch"      foreground="fg" background="poster" bold="true"/>
+  <style name="search-match"          foreground="asphalt" background="amber"/>
+
+  <style name="def:comment"           foreground="dim" italic="true"/>
+  <style name="def:shebang"           foreground="dim" bold="true"/>
+  <style name="def:doc-comment-element" foreground="dim" italic="true"/>
+  <style name="def:constant"          foreground="amber"/>
+  <style name="def:special-char"      foreground="cyan"/>
+  <style name="def:special-constant"  foreground="amber"/>
+  <style name="def:string"            foreground="teal"/>
+  <style name="def:number"            foreground="amber"/>
+  <style name="def:identifier"        foreground="fg"/>
+  <style name="def:statement"         foreground="red" bold="true"/>
+  <style name="def:type"              foreground="cyan"/>
+  <style name="def:preprocessor"      foreground="neon"/>
+  <style name="def:function"          foreground="blue"/>
+  <style name="def:builtin"           foreground="blue"/>
+  <style name="def:keyword"           foreground="red"/>
+  <style name="def:note"              foreground="asphalt" background="amber" bold="true"/>
+  <style name="def:warning"           foreground="amber"/>
+  <style name="def:error"             foreground="fg" background="poster"/>
+  <style name="def:underlined"        foreground="cyan" underline="true"/>
+  <style name="def:link-destination"  foreground="cyan" underline="true"/>
+</style-scheme>
