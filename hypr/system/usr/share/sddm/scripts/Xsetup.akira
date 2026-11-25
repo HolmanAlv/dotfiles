@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installed as /usr/share/sddm/scripts/Xsetup by hypr/bin/sddm-switch.sh.
+# Installed as /usr/share/sddm/scripts/Xsetup.akira (mode 0755) by hypr/bin/sddm-switch.sh; 10-akira.conf points DisplayCommand here.
 # The internal panel (eDP) is physically broken: turn every eDP output off and make the HDMI one primary.
 # Output names differ between drivers (eDP-1, eDP1, HDMI-1-0, HDMI-A-1...), so match by prefix.
 # X starts on the Intel GPU (boot_vga); the HDMI port is wired to NVIDIA, so attach the NVIDIA provider

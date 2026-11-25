@@ -5,9 +5,10 @@
 # Never reboots. Log: /var/log/akira-sddm-switch.log. Backups: <file>.bak-YYYYMMDD.
 # Everything that can fail is checked BEFORE the old display manager is disabled.
 set -eu
+ONLY=0
+case "${1:-}" in "") ;; --install-only) ONLY=1 ;; *) echo "usage: $0 [--install-only]" >&2; exit 2 ;; esac
 [ "$(id -u)" = 0 ] || { echo "run as root: pkexec bash $0" >&2; exit 1; }
 exec > >(tee -a /var/log/akira-sddm-switch.log) 2>&1
-ONLY=0; [ "${1:-}" = --install-only ] && ONLY=1
 echo "=== akira sddm switch $(date -Is) ==="
 
 SYS="$(dirname "$(dirname "$(readlink -f "$0")")")/system"
@@ -41,7 +42,7 @@ put() {
 }
 (cd "$SYS" && find usr/share/sddm/themes/akira usr/share/fonts/chakra-petch etc/sddm.conf.d -type f) |
 while IFS= read -r f; do put "$f" "/$f" 644; done
-put usr/share/sddm/scripts/Xsetup.akira /usr/share/sddm/scripts/Xsetup 755
+put usr/share/sddm/scripts/Xsetup.akira /usr/share/sddm/scripts/Xsetup.akira 755   # the package-owned Xsetup is left alone
 fc-cache -f
 
 if [ -f /etc/pam.d/sddm ] && grep -q pam_gnome_keyring.so /etc/pam.d/sddm; then

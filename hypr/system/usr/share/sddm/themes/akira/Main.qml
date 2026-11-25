@@ -111,25 +111,38 @@ Rectangle {
     }
 
     // ---- clock ----
+    // Every digit sits in a fixed-width box so the clock never jitters.
+    component Digits: Row {
+        id: dr
+        property string str
+        property string family
+        property real size
+        property color color
+        TextMetrics { id: zero; text: "0"; font.family: dr.family; font.bold: true; font.pixelSize: dr.size }
+        Repeater {
+            model: dr.str.split("")
+            Text {
+                required property string modelData
+                width: /\d/.test(modelData) ? zero.advanceWidth : implicitWidth
+                horizontalAlignment: Text.AlignHCenter
+                text: modelData
+                color: dr.color; font: zero.font
+            }
+        }
+    }
     Column {
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height * 0.20
         spacing: 1.4 * root.u
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
-            Text {
-                text: Qt.formatTime(root.now, "HH:mm")
-                color: root.fg; font.family: root.display; font.bold: true; font.pixelSize: 11 * root.u
-            }
-            Text {
-                text: Qt.formatTime(root.now, "ss")
-                color: root.red; font.family: root.display; font.bold: true; font.pixelSize: 3 * root.u
-                anchors.top: parent.top; anchors.topMargin: 1.2 * root.u; leftPadding: 0.4 * root.u
-            }
+            spacing: 0.4 * root.u
+            Digits { str: Qt.formatTime(root.now, "HH:mm"); family: root.display; size: 11 * root.u; color: root.fg }
+            Digits { str: Qt.formatTime(root.now, "ss"); family: root.display; size: 3 * root.u; color: root.red; y: 1.2 * root.u }
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDate(root.now, "dd.MM.yy ddd").toUpperCase()
+            text: Qt.locale("es_CO").toString(root.now, "dd.MM.yy ddd").toUpperCase()   // es_CO day names, as LC_TIME in the session
             color: root.fg; font.family: root.display; font.pixelSize: root.kSize; font.letterSpacing: root.kSize * 0.22
         }
     }

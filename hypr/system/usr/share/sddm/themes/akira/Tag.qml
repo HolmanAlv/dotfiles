@@ -11,7 +11,7 @@ Item {
     property string fontFamily: "Chakra Petch"
     property real fontSize: 11
     height: Math.round(fontSize * 1.65)
-    width: label.implicitWidth + 8 + height / 2
+    width: label.implicitWidth + 5 + height * 0.75   // right padding clears the 45° cut (CJK glyphs run wide)
 
     Shape {
         anchors.fill: parent
