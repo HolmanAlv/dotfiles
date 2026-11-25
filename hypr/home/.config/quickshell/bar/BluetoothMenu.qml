@@ -10,7 +10,7 @@ StatusMenu {
         .sort((a, b) => b.connected - a.connected) : []
     tab: "BLUETOOTH // 青歯"
     tabRight: ad && ad.enabled ? devs.filter(d => d.connected).length + " LINKED" : "OFF"
-    bodyHeight: ad && ad.enabled ? Math.min(8, Math.max(1, devs.length)) * 34 + 20 : 38
+    bodyHeight: ad && ad.enabled ? Math.min(8, Math.max(1, devs.length)) * 34 + 20 + (devs.length > 8 ? 18 : 0) : 38
 
     Row {
         x: 16; y: 32; spacing: 8
@@ -42,5 +42,7 @@ StatusMenu {
                 onClicked: modelData.connected ? modelData.disconnect() : modelData.connect()
             }
         }
+        Text { visible: menu.devs.length > 8; text: "+" + (menu.devs.length - 8) + " MORE"; height: 14
+               color: Theme.dim; font.family: Theme.display; font.pixelSize: 11; font.letterSpacing: 2 }
     }
 }

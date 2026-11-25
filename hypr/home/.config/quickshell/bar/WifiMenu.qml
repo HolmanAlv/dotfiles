@@ -11,16 +11,23 @@ StatusMenu {
         .sort((a, b) => b.connected - a.connected || b.signalStrength - a.signalStrength) : []
     tab: "WI-FI // 無線"
     tabRight: Networking.wifiEnabled ? (cur ? cur.name : "NO LINK") : "OFF"
-    bodyHeight: Networking.wifiEnabled ? Math.min(8, Math.max(1, nets.length)) * 34 + 20 : 38
+    bodyHeight: Networking.wifiEnabled ? Math.min(8, Math.max(1, nets.length)) * 34 + 20 + (nets.length > 8 ? 18 : 0) : 38
 
     // Scan only while the menu is open.
     Binding { target: menu.dev; property: "scannerEnabled"; value: menu.visible && Networking.wifiEnabled; when: !!menu.dev }
 
+    // Turning the radio off needs a second click within 3 s (remote sessions ride on Wi-Fi); on is one click.
+    property bool armed: false
+    Timer { id: disarm; interval: 3000; onTriggered: menu.armed = false }
     MenuBtn {
         x: 16; y: 32
-        label: Networking.wifiEnabled ? "RADIO: ON" : "RADIO: OFF"
+        label: !Networking.wifiEnabled ? "RADIO: OFF" : menu.armed ? "CONFIRM OFF" : "RADIO: ON"
         on: Networking.wifiEnabled
-        onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
+        onClicked: {
+            if (!Networking.wifiEnabled) Networking.wifiEnabled = true
+            else if (!menu.armed) { menu.armed = true; disarm.restart() }
+            else { menu.armed = false; disarm.stop(); Networking.wifiEnabled = false }
+        }
     }
     Text {
         visible: !Networking.wifiEnabled || nets.length === 0
@@ -48,5 +55,7 @@ StatusMenu {
                 }
             }
         }
+        Text { visible: menu.nets.length > 8; text: "+" + (menu.nets.length - 8) + " MORE"; height: 14
+               color: Theme.dim; font.family: Theme.display; font.pixelSize: 11; font.letterSpacing: 2 }
     }
 }

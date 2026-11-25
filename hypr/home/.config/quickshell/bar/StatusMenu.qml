@@ -13,13 +13,11 @@ PanelWindow {
     property string tabRight
     property int bodyHeight: 100
     default property alias content: panel.content
-    property double closedAt: 0
+    // Instantiated by a LazyLoader on click and destroyed on `dismissed`.
+    signal dismissed
     visible: false
-    onVisibleChanged: if (!visible) closedAt = Date.now()
-
-    function toggle() {
-        if (visible) { visible = false; return }
-        if (Date.now() - closedAt < 250) return
+    onVisibleChanged: if (!visible) dismissed()
+    Component.onCompleted: {
         const x = target.mapToItem(null, target.width / 2, 0).x - implicitWidth / 2
         const max = (screen ? screen.width : 99999) - implicitWidth - 6
         margins.left = Math.max(6, Math.min(max, x))

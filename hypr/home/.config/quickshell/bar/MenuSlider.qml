@@ -10,8 +10,10 @@ Item {
     signal moved(real v)
     width: parent ? parent.width : 300
     height: 26
-    Text { id: l; anchors.verticalCenter: parent.verticalCenter; text: s.label; color: Theme.dim
-           font.family: Theme.display; font.pixelSize: 11; font.letterSpacing: 1.5; width: 34 }
+    property string icon
+    signal muteClicked
+    Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; name: s.icon; size: 14; color: s.muted ? Theme.dim : Theme.fg
+           MouseArea { anchors { fill: parent; margins: -6 } onClicked: s.muteClicked() } }
     Rectangle {
         id: track
         x: 38; width: parent.width - 38 - 44; height: 4; anchors.verticalCenter: parent.verticalCenter

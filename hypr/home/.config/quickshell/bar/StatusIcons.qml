@@ -22,20 +22,23 @@ Row {
     readonly property var sinkAudio: sink && sink.audio
     readonly property var srcAudio: source && source.audio
 
+    // Menus exist only while open. The 250 ms guard stops the click that closed the grab from reopening it.
+    function toggle(l) {
+        if (!l.active && Date.now() - l.closedAt > 250) l.active = true
+    }
+
     component Cell: Item {
         id: cell
         property string icon
         property color color: Theme.fg
         property bool off: false
         signal clicked
-        signal middleClicked
         signal wheeled(int dy)
         width: 26; height: Theme.barHeight
         Icon { anchors.centerIn: parent; name: cell.icon; size: 16; color: cell.off ? Theme.dim : cell.color }
         MouseArea {
             anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-            onClicked: m => m.button === Qt.MiddleButton ? cell.middleClicked() : cell.clicked()
+            onClicked: cell.clicked()
             onWheel: wheel => cell.wheeled(wheel.angleDelta.y)
         }
     }
@@ -43,21 +46,35 @@ Row {
     Cell {
         icon: root.wired ? "ethernet" : Logic.wifiIcon(!!root.net, root.net ? root.net.signalStrength : 0)
         off: !root.wired && !root.net
-        onClicked: wifiMenu.toggle()
-        WifiMenu { id: wifiMenu; target: parent; screen: root.screen; dev: root.wifiDev }
+        id: wifiCell
+        onClicked: root.toggle(wifiLoader)
+        LazyLoader {
+            id: wifiLoader
+            property double closedAt: 0
+            WifiMenu { target: wifiCell; screen: root.screen; dev: root.wifiDev; onDismissed: { wifiLoader.closedAt = Date.now(); wifiLoader.active = false } }
+        }
     }
     Cell {
         icon: root.bt && root.bt.enabled ? "bt" : "bt-off"
         off: !(root.bt && root.bt.enabled)
-        onClicked: btMenu.toggle()
-        BluetoothMenu { id: btMenu; target: parent; screen: root.screen }
+        id: btCell
+        onClicked: root.toggle(btLoader)
+        LazyLoader {
+            id: btLoader
+            property double closedAt: 0
+            BluetoothMenu { target: btCell; screen: root.screen; onDismissed: { btLoader.closedAt = Date.now(); btLoader.active = false } }
+        }
     }
     Cell {
         icon: root.sinkAudio && root.sinkAudio.muted ? "vol-mute" : "vol"
         off: !root.sinkAudio || root.sinkAudio.muted
-        onClicked: audioMenu.toggle()
-        AudioMenu { id: audioMenu; target: parent; screen: root.screen }
-        onMiddleClicked: if (root.sinkAudio) root.sinkAudio.muted = !root.sinkAudio.muted
+        id: audioCell
+        onClicked: root.toggle(audioLoader)
+        LazyLoader {
+            id: audioLoader
+            property double closedAt: 0
+            AudioMenu { target: audioCell; screen: root.screen; onDismissed: { audioLoader.closedAt = Date.now(); audioLoader.active = false } }
+        }
         onWheeled: dy => {
             const a = root.sinkAudio
             if (a) a.volume = Math.max(0, Math.min(1, a.volume + (dy > 0 ? 0.05 : -0.05)))

@@ -37,7 +37,8 @@ StatusMenu {
             }
         }
         MenuSlider {
-            label: "VOL"
+            icon: menu.sink && menu.sink.audio.muted ? "vol-mute" : "vol"
+            onMuteClicked: if (menu.sink) menu.sink.audio.muted = !menu.sink.audio.muted
             visible: !!menu.sink
             value: menu.sink ? menu.sink.audio.volume : 0
             muted: !!menu.sink && menu.sink.audio.muted
@@ -56,7 +57,8 @@ StatusMenu {
             }
         }
         MenuSlider {
-            label: "MIC"
+            icon: menu.source && menu.source.audio.muted ? "mic-mute" : "mic"
+            onMuteClicked: if (menu.source) menu.source.audio.muted = !menu.source.audio.muted
             visible: !!menu.source
             value: menu.source ? menu.source.audio.volume : 0
             muted: !!menu.source && menu.source.audio.muted
