@@ -14,6 +14,8 @@ StatusMenu {
     bodyHeight: Networking.wifiEnabled ? Math.min(8, Math.max(1, nets.length)) * 34 + 20 + (nets.length > 8 ? 18 : 0) : 38
 
     // Scan only while the menu is open.
+    // The menu is destroyed on close, which leaves the property at its last value: switch the scanner off explicitly.
+    Component.onDestruction: if (dev) dev.scannerEnabled = false
     Binding { target: menu.dev; property: "scannerEnabled"; value: menu.visible && Networking.wifiEnabled; when: !!menu.dev }
 
     // Turning the radio off needs a second click within 3 s (remote sessions ride on Wi-Fi); on is one click.
