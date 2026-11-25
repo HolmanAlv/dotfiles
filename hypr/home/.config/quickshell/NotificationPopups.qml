@@ -24,7 +24,7 @@ PanelWindow {
         width: parent.width
         spacing: 8
         Repeater {
-            model: win.center.popups.slice(0, 4)
+            model: ScriptModel { values: win.center.popups.slice(0, 4) }  // diffed: delegates survive changes
             delegate: CutPanel {
                 id: card
                 required property var modelData
@@ -39,20 +39,7 @@ PanelWindow {
                 tabRight: "通知"
                 borderColor: n.urgency === NotificationUrgency.Critical ? Theme.red : Theme.line2
 
-                // 10 s fixed (expireTimeout ignored); hover pauses.
-                property int remaining: 10000
-                property double lastTick: Date.now()
-                Timer {
-                    interval: 100; repeat: true; running: !hover.hovered
-                    onRunningChanged: card.lastTick = Date.now()
-                    onTriggered: {
-                        const now = Date.now()
-                        card.remaining -= now - card.lastTick
-                        card.lastTick = now
-                        if (card.remaining <= 0) { stop(); card.n.expire() }
-                    }
-                }
-                HoverHandler { id: hover }
+                HoverHandler { onHoveredChanged: win.center.setHover(card.n, hovered) }
 
                 MouseArea {
                     anchors.fill: parent
