@@ -1,0 +1,11 @@
+[SddmGreeterTheme]
+Name=Akira
+Description=Akira rice login screen (NETWATCH)
+Author=holman
+Version=1.0
+Type=sddm-theme
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=akira
+Theme-API=2.0
+QTVersion=6
