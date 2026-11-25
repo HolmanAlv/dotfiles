@@ -2,11 +2,30 @@
 # Installed as /usr/share/sddm/scripts/Xsetup by hypr/bin/sddm-switch.sh.
 # The internal panel (eDP) is physically broken: turn every eDP output off and make the HDMI one primary.
 # Output names differ between drivers (eDP-1, eDP1, HDMI-1-0, HDMI-A-1...), so match by prefix.
+# X starts on the Intel GPU (boot_vga); the HDMI port is wired to NVIDIA, so attach the NVIDIA provider
+# first (reverse PRIME). eDP is only turned off once an HDMI output is active, so a failure here never
+# leaves the machine with no screen at all.
 command -v xrandr >/dev/null 2>&1 || exit 0
-xrandr --query | while read -r name state _; do
-    case $name in
-    eDP*) xrandr --output "$name" --off ;;
-    HDMI*) [ "$state" = connected ] && xrandr --output "$name" --auto --primary ;;
-    esac
-done
+LOG=/var/log/akira-xsetup.log
+{
+    echo "=== $(date -Is) ==="
+    xrandr --listproviders
+    # provider ids: NVIDIA = sink for outputs, the first other provider (Intel/modesetting) = source
+    nv=$(xrandr --listproviders | sed -n 's/^Provider [0-9]*: id: \(0x[0-9a-f]*\).*name:.*NVIDIA.*/\1/p' | head -n1)
+    other=$(xrandr --listproviders | sed -n 's/^Provider [0-9]*: id: \(0x[0-9a-f]*\).*name:\(.*\)$/\1 \2/p' | grep -v NVIDIA | cut -d' ' -f1 | head -n1)
+    if [ -n "$nv" ] && [ -n "$other" ]; then
+        xrandr --setprovideroutputsource "$nv" "$other"
+    fi
+    xrandr --query | while read -r name state _; do
+        case $name in HDMI*) [ "$state" = connected ] && xrandr --output "$name" --auto --primary ;; esac
+    done
+    if xrandr --query | grep -Eq '^HDMI[^ ]* connected.* [0-9]+x[0-9]+\+[0-9]+\+[0-9]+'; then
+        xrandr --query | while read -r name _; do
+            case $name in eDP*) xrandr --output "$name" --off ;; esac
+        done
+    else
+        echo "no active HDMI output: eDP left on"
+    fi
+    xrandr --query
+} >>"$LOG" 2>&1
 exit 0

@@ -1,11 +1,13 @@
 #!/bin/bash
 # sddm-switch.sh: switch the display manager from plasmalogin to SDDM with the Akira theme.
 # Run by the user as root:  pkexec bash <repo>/hypr/bin/sddm-switch.sh
+# Flags: --install-only = snapshot, packages, files and preflights, but no unit is touched.
 # Never reboots. Log: /var/log/akira-sddm-switch.log. Backups: <file>.bak-YYYYMMDD.
 # Everything that can fail is checked BEFORE the old display manager is disabled.
 set -eu
 [ "$(id -u)" = 0 ] || { echo "run as root: pkexec bash $0" >&2; exit 1; }
 exec > >(tee -a /var/log/akira-sddm-switch.log) 2>&1
+ONLY=0; [ "${1:-}" = --install-only ] && ONLY=1
 echo "=== akira sddm switch $(date -Is) ==="
 
 SYS="$(dirname "$(dirname "$(readlink -f "$0")")")/system"
@@ -14,7 +16,7 @@ DAY=$(date +%Y%m%d)
 
 # The display manager in use now (the display-manager.service alias), else the known name.
 OLD=$(basename "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)" 2>/dev/null || true)
-case $OLD in display-manager.service | *[!a-zA-Z0-9@._-]* | '') OLD=plasmalogin.service ;; esac
+case $OLD in display-manager.service | sddm.service | *[!a-zA-Z0-9@._-]* | '') OLD=plasmalogin.service ;; esac
 systemctl list-unit-files "$OLD" | grep -q "^$OLD" || { echo "unit $OLD not found: aborting" >&2; exit 1; }
 echo "current display manager: $OLD"
 
@@ -46,6 +48,16 @@ if [ -f /etc/pam.d/sddm ] && grep -q pam_gnome_keyring.so /etc/pam.d/sddm; then
     echo "PAM ok: /etc/pam.d/sddm has pam_gnome_keyring.so"
 else
     echo "WARNING: /etc/pam.d/sddm missing or without pam_gnome_keyring.so: the keyring will not unlock at login. PAM not edited."
+fi
+
+grep -qx 'QtVersion=6' /usr/share/sddm/themes/akira/metadata.desktop || { echo "metadata.desktop lacks QtVersion=6: aborting before the switch" >&2; exit 1; }
+
+if [ "$ONLY" = 1 ]; then
+    echo
+    echo "--install-only: no unit was changed. Test the theme from your session (opens a window):"
+    echo "  sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/akira"
+    echo "Then switch with: pkexec bash $0"
+    exit 0
 fi
 
 # The switch: if enabling sddm fails, put the old manager back so a login screen always exists.
