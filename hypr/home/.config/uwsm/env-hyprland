@@ -1,0 +1,6 @@
+# Hyprland-only variables (HYPR*, AQ_*). Format: export KEY=VAL.
+# NVIDIA first = the GPU that renders (the monitor is on its HDMI port). The Intel card is listed only so that
+# Hyprland owns the broken eDP panel and can switch it off (monitor rule in hyprland.lua); otherwise the kernel
+# console stays lit on it. Same order as KWIN_DRM_DEVICES in /etc/environment.
+# Symlinks from /etc/udev/rules.d/61-gpu-symlinks.rules (no ':' in the path).
+export AQ_DRM_DEVICES=/dev/dri/nvidia-dgpu:/dev/dri/intel-igpu

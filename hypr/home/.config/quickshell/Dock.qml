@@ -1,0 +1,168 @@
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import Quickshell.Widgets
+import QtQuick
+
+// Vertical dock on the right edge, drawn over windows (reserves no space).
+// "Dodge windows" like Plasma: hidden while a window on the visible workspace overlaps it,
+// shown again when the pointer hits the right edge, hidden again when the pointer leaves it.
+// Pinned apps + open apps. Click: launch / focus + raise / cycle windows / restore from special:min.
+// Middle click: new instance. Dots = open windows; faded dots = minimized.
+Scope {
+    id: root
+    property ShellScreen screen
+
+    // Desktop entry IDs, edit to taste.
+    readonly property var pinned: ["kitty", "org.kde.dolphin", "brave-origin", "zen", "google-chrome",
+                                   "org.xfce.mousepad", "discord", "steam", "unityhub"]
+
+    function appId(t) {
+        const c = (t.wayland && t.wayland.appId) || (t.lastIpcObject && t.lastIpcObject.class) || ""
+        if (!c) return ""
+        const e = DesktopEntries.heuristicLookup(c)
+        return e ? e.id : c
+    }
+    function minimized(t) { return t.workspace && t.workspace.name.startsWith("special") }
+
+    readonly property var apps: {
+        DesktopEntries.applications.values // re-run once entries load (they load async)
+        const groups = {}
+        const order = pinned.slice()
+        for (const t of Hyprland.toplevels.values) {
+            const id = appId(t)
+            if (!id) continue
+            if (!groups[id]) groups[id] = []
+            groups[id].push(t)
+            if (!order.includes(id)) order.push(id)
+        }
+        return order.map(id => ({ id: id, windows: groups[id] || [] }))
+    }
+
+    function launch(id) { Quickshell.execDetached(["uwsm", "app", "--", id + ".desktop"]) }
+
+    function focus(windows) {
+        const active = Hyprland.activeToplevel
+        const i = windows.indexOf(active)
+        const t = windows[(i + 1) % windows.length] // not focused -> first; focused -> next one
+        const addr = `address:0x${t.address}`
+        if (minimized(t) && Hyprland.focusedWorkspace)
+            Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${Hyprland.focusedWorkspace.id}, window = "${addr}" })`)
+        Hyprland.dispatch(`hl.dsp.focus({ window = "${addr}" })`)
+        Hyprland.dispatch(`hl.dsp.window.alter_zorder({ mode = "top", window = "${addr}" })`) // raise floating windows too
+    }
+
+    // --- dodge windows ---
+    readonly property int dockWidth: 52
+    readonly property int dockHeight: col.height + 16
+    readonly property var hmon: Hyprland.monitorFor(screen)
+
+    // Window geometry (lastIpcObject) only updates on refresh; Hyprland sends no event while a floating
+    // window is dragged or resized, so poll too. ponytail: 2 Hz poll, go event-only if Hyprland adds geometry events.
+    Component.onCompleted: Hyprland.refreshToplevels() // the list is otherwise empty for a few seconds
+    Timer { interval: 500; running: true; repeat: true; onTriggered: Hyprland.refreshToplevels() }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (/window|float|fullscreen|workspace/.test(event.name)) Hyprland.refreshToplevels()
+        }
+    }
+
+    readonly property bool covered: {
+        const m = hmon, ws = m && m.activeWorkspace
+        if (!ws) return false
+        const x = m.x + m.width - dockWidth, y = m.y + (m.height - dockHeight) / 2
+        return ws.toplevels.values.some(t => {
+            const o = t.lastIpcObject
+            return o && o.at && o.size && !o.hidden
+                && o.at[0] < x + dockWidth && o.at[0] + o.size[0] > x
+                && o.at[1] < y + dockHeight && o.at[1] + o.size[1] > y
+        })
+    }
+    property bool revealed: false
+    Timer { id: hideTimer; interval: 600; onTriggered: if (!hover.hovered) root.revealed = false }
+
+    // 1 px trigger strip on the right edge, as tall as the dock: only exists while the dock is hidden.
+    PanelWindow {
+        screen: root.screen
+        visible: root.covered && !root.revealed
+        anchors.right: true
+        exclusionMode: ExclusionMode.Ignore
+        implicitWidth: 1
+        implicitHeight: root.dockHeight
+        color: "transparent"
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            onEntered: { root.revealed = true; hideTimer.restart() } // hides again if the pointer never reaches the dock
+        }
+    }
+
+    PanelWindow {
+        id: dock
+        screen: root.screen
+        visible: !root.covered || root.revealed
+        anchors.right: true
+        exclusionMode: ExclusionMode.Ignore // over windows, no reserved space
+        WlrLayershell.namespace: "dock"
+        implicitWidth: root.dockWidth
+        implicitHeight: root.dockHeight
+        color: "transparent"
+
+        HoverHandler {
+            id: hover
+            onHoveredChanged: if (!hovered && root.revealed) hideTimer.restart()
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.rightMargin: 4
+            radius: 8
+            color: "#101014"
+        }
+
+        Column {
+            id: col
+            anchors.centerIn: parent
+            anchors.horizontalCenterOffset: -2
+            spacing: 6
+            Repeater {
+                model: root.apps
+                delegate: Item {
+                    id: cell
+                    required property var modelData
+                    readonly property var entry: (DesktopEntries.applications.values, DesktopEntries.byId(modelData.id) || DesktopEntries.heuristicLookup(modelData.id))
+                    width: 44; height: 40
+
+                    IconImage {
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: 2
+                        implicitSize: 34
+                        source: Quickshell.iconPath(cell.entry ? cell.entry.icon : cell.modelData.id, "application-x-executable")
+                    }
+                    Column { // window dots on the screen-edge side
+                        anchors { verticalCenter: parent.verticalCenter; right: parent.right }
+                        spacing: 3
+                        Repeater {
+                            model: cell.modelData.windows.slice(0, 3)
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: 3; height: 5; radius: 1
+                                color: "#e0262b"
+                                opacity: root.minimized(modelData) ? 0.35 : 1
+                            }
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                        onClicked: mouse => {
+                            if (mouse.button === Qt.MiddleButton || !cell.modelData.windows.length) root.launch(cell.modelData.id)
+                            else root.focus(cell.modelData.windows)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

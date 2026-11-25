@@ -1,0 +1,18 @@
+# Session environment for uwsm-managed sessions (Hyprland). Format: export KEY=VAL.
+# Plasma does not read this file.
+
+# NVIDIA renders the session (HDMI is wired to the GTX 1050 Ti)
+export GBM_BACKEND=nvidia-drm
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+# LIBVA_DRIVER_NAME / NVD_BACKEND stay unset, as under Plasma today (Chrome/Brave pick NVDEC through their flags)
+
+# Electron apps (Discord, VS Code, Obsidian, Desktop Plus) on native Wayland
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+
+# KDE apps outside Plasma: kdeglobals colors/fonts/icons via plasma-integration, and a filled "Open with" menu
+export QT_QPA_PLATFORMTHEME=kde
+export XDG_MENU_PREFIX=arch-
+
+# Cursor (same as Plasma today; size not set there, so the default)
+export XCURSOR_THEME=Simp1e-Tokyo-Night
+export XCURSOR_SIZE=24

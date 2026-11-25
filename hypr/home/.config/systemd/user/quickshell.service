@@ -1,0 +1,21 @@
+# Quickshell bar + dock. Also owns the tray (StatusNotifierWatcher): Type=dbus waits for that name,
+# and Before=xdg-desktop-autostart.target makes tray apps (arch-update, blueman, Sunshine...) start after it.
+[Unit]
+Description=Quickshell (bar, dock, system tray)
+PartOf=graphical-session.target
+After=graphical-session.target
+Before=xdg-desktop-autostart.target
+ConditionEnvironment=XDG_CURRENT_DESKTOP=Hyprland
+
+[Service]
+Type=dbus
+BusName=org.kde.StatusNotifierWatcher
+# Software rendering: 79 vs 148 MB PSS (no NVIDIA GL context), looks the same for a plain bar/dock.
+# Remove this line if phase 4 effects (blur, shaders, heavy animation) need the GPU.
+Environment=QT_QUICK_BACKEND=software
+ExecStart=/usr/bin/qs
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

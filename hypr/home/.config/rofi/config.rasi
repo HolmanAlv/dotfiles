@@ -1,0 +1,4 @@
+/* rofi (styling comes in phase 4). Always open on the main monitor, never on the Sunshine virtual screens. */
+configuration {
+    monitor: "HDMI-A-1";
+}
