@@ -3,11 +3,16 @@
 # from it (same @define-color names as Breeze's generator, so nothing depends on the previous
 # file), and set the Mousepad scheme. Safe to repeat. Run `sh hypr/install.sh` first.
 set -eu
-S="$HOME/.local/share/color-schemes/Akira.colors"
-plasma-apply-colorscheme Akira
+# AKIRA_SCHEME overrides the scheme file (test only: skips the plasma and gsettings steps)
+S="${AKIRA_SCHEME:-$HOME/.local/share/color-schemes/Akira.colors}"
 
 # c GROUP KEY -> #rrggbb from the scheme file
-c() { kreadconfig6 --file "$S" --group "$1" --key "$2" | awk -F, '{printf "#%02x%02x%02x", $1, $2, $3}'; }
+# Fails (the caller's plain assignment then aborts the script) when the key is missing or malformed.
+c() {
+    v=$(kreadconfig6 --file "$S" --group "$1" --key "$2")
+    case $v in [0-9]*,[0-9]*,[0-9]*) ;; *) echo "missing or bad $1/$2 in $S" >&2; return 1 ;; esac
+    echo "$v" | awk -F, '{printf "#%02x%02x%02x", $1, $2, $3}'
+}
 # m FG BG PCT -> FG over BG at PCT percent
 m() { awk -v a="$1" -v b="$2" -v p="$3" 'function h(s,i){return strtonum("0x" substr(s,i,2))}
   BEGIN{printf "#"; for(i=2;i<=6;i+=2) printf "%02x", (h(a,i)*p+h(b,i)*(100-p))/100+0.5}'; }
@@ -120,5 +125,13 @@ warning_color_insensitive_backdrop_breeze INEU
 warning_color_insensitive_breeze INEU
 T
 }
-for g in 3 4; do gen > "$HOME/.config/gtk-$g.0/colors.css"; done
+TMP=$(mktemp)
+trap 'rm -f "$TMP" "$HOME"/.config/gtk-[34].0/colors.css.new' EXIT
+gen > "$TMP"
+for g in 3 4; do
+    cp "$TMP" "$HOME/.config/gtk-$g.0/colors.css.new"
+    mv "$HOME/.config/gtk-$g.0/colors.css.new" "$HOME/.config/gtk-$g.0/colors.css"
+done
+[ -n "${AKIRA_SCHEME:-}" ] && exit 0
+plasma-apply-colorscheme Akira
 gsettings set org.xfce.mousepad.preferences.view color-scheme akira
