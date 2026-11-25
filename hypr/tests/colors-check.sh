@@ -6,7 +6,11 @@ KP='from kitty.config import load_config as L; c=L("'$HOME'/.config/kitty/kitty.
 chk kitty-bg "$(kitty +runpy "$KP" 2>&1 | tail -1)" "#0b0c11"
 chk starship-palette "$(starship print-config palette 2>&1 | sed -n 's/^palette = "\(.*\)"/\1/p')" "akira"
 chk kde-scheme "$(kreadconfig6 --group General --key ColorScheme)" "Akira"
-grep -q "#e0262b" ~/.config/gtk-3.0/colors.css && echo "ok   gtk3-colors" || { echo "FAIL gtk3-colors"; f=1; }
-grep -q "#e0262b" ~/.config/gtk-4.0/colors.css && echo "ok   gtk4-colors" || { echo "FAIL gtk4-colors"; f=1; }
+for g in 3 4; do
+  for l in "theme_selected_bg_color_breeze #e0262b" "theme_base_color_breeze #07080c" "link_color_breeze #3fd0d8"; do
+    grep -qx "@define-color ${l%% *} ${l##* };" ~/.config/gtk-$g.0/colors.css && echo "ok   gtk$g ${l%% *}" || { echo "FAIL gtk$g ${l%% *}"; f=1; }
+  done
+  n=$(grep -c '^@define-color' ~/.config/gtk-$g.0/colors.css); [ "$n" = 84 ] && echo "ok   gtk$g 84 names" || { echo "FAIL gtk$g names ($n)"; f=1; }
+done
 chk mousepad "$(gsettings get org.xfce.mousepad.preferences.view color-scheme)" "'akira'"
 exit $f
