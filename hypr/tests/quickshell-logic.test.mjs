@@ -103,3 +103,13 @@ test("icons: straight segments only, inside 0..16", () => {
     }
   }
 });
+
+test("hardening", () => {
+  // guest/guest_nice (fields 9-10) are already inside user/nice: ignore them
+  equal(cpuPercent("cpu  100 0 100 800 0 0 0 0 0 0", "cpu  150 0 150 900 0 0 0 0 500 500"), 50);
+  equal(parseGpu("54,,4096"), null);
+  equal(memInfo("MemTotal: 100 kB\n").ratio, 0);
+  equal(profileIcon(7), "balanced");
+  equal(profileIcon(-1), "balanced");
+  equal(segments(NaN, 5), 0);
+});

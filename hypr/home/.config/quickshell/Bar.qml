@@ -1,119 +1,101 @@
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
-import Quickshell.Services.Pipewire
-import Quickshell.Services.UPower
-import Quickshell.Widgets
 import QtQuick
-import QtQuick.Layouts
+import "akira"
+import "bar"
 
 PanelWindow {
     id: bar
     anchors { top: true; left: true; right: true }
-    implicitHeight: 30
-    color: "#101014"
+    implicitHeight: Theme.barHeight
+    color: "transparent"
 
-    readonly property color fg: "#d8d8dc"
-    readonly property color dim: "#6c6c74"
-    readonly property color accent: "#e0262b"
-    readonly property var sink: Pipewire.defaultAudioSink
-    PwObjectTracker { objects: [bar.sink] }
+    Sensors { id: sensors }
+    // Read here (not inside the lazy popup) so the StatusNotifierWatcher is registered at startup.
+    readonly property int trayCount: SystemTray.items.values.length
 
-    // Left: workspaces 1-4 (brighter = has windows, red = focused)
-    Row {
-        anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
-        spacing: 4
-        Repeater {
-            model: 4
-            delegate: Rectangle {
-                required property int index
-                readonly property int wsId: index + 1
-                readonly property var ws: Hyprland.workspaces.values.find(w => w.id === wsId)
-                readonly property bool focused: Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === wsId
-                width: 26; height: 20; radius: 3
-                color: focused ? bar.accent : "transparent"
-                Text {
-                    anchors.centerIn: parent
-                    text: parent.wsId
-                    color: parent.focused ? "#ffffff" : (parent.ws && parent.ws.toplevels.values.length ? bar.fg : bar.dim)
-                    font.bold: parent.focused
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: Hyprland.dispatch(`hl.dsp.focus({ workspace = ${parent.wsId} })`)
-                }
-            }
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: Qt.alpha(Theme.poster, 0.95) }
+            GradientStop { position: 0.20; color: "#1a0506" }
+            GradientStop { position: 0.42; color: Theme.panelAlpha }
+            GradientStop { position: 1; color: Theme.panelAlpha }
         }
+        Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 2; color: Theme.red }
+    }
+
+    // Left: tag, workspaces, active window
+    Row {
+        id: left
+        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+        spacing: 12
+        Tag {
+            text: Logic.hostTag(ws.focusedId)
+            height: Theme.barHeight
+            fontSize: 14
+            MouseArea { anchors.fill: parent; onClicked: Quickshell.execDetached(["rofi", "-show", "drun"]) }
+        }
+        Workspaces { id: ws; anchors.verticalCenter: parent.verticalCenter }
+    }
+    Text {
+        readonly property var t: Hyprland.activeToplevel
+        readonly property string cls: t ? ((t.lastIpcObject && t.lastIpcObject["class"]) || (t.wayland ? t.wayland.appId : "")) : ""
+        anchors { left: left.right; leftMargin: 18; verticalCenter: parent.verticalCenter; verticalCenterOffset: -1 }
+        width: Math.max(0, clock.x - 24 - x)
+        elide: Text.ElideRight
+        text: t ? (cls ? cls + " // " + t.title : t.title).toUpperCase() : ""
+        color: "#c9ccd5"
+        font.family: Theme.display; font.pixelSize: 12; font.letterSpacing: 1.6
     }
 
     // Center: clock
-    SystemClock { id: clock; precision: SystemClock.Minutes }
-    Text {
-        anchors.centerIn: parent
-        text: Qt.formatDateTime(clock.date, "ddd dd MMM   HH:mm")
-        color: bar.fg
+    ClockCenter { id: clock; screen: bar.screen; anchors.horizontalCenter: parent.horizontalCenter }
+
+    // Right (on screen: sensors | status | chevron)
+    Row {
+        anchors { right: parent.right; rightMargin: 6; top: parent.top; bottom: parent.bottom }
+        spacing: 0
+        SensorItem {
+            icon: "cpu"; ratio: sensors.cpu / 100
+            valueText: Math.round(sensors.cpu) + "%"
+            lvl: Logic.level(sensors.cpu, 75, 90)
+            tip: "CPU  " + Math.round(sensors.cpu) + "%"
+        }
+        SensorItem {
+            icon: "ram"; ratio: sensors.mem.ratio
+            valueText: sensors.mem.usedGiB.toFixed(1) + "G"
+            lvl: Logic.level(sensors.mem.ratio * 100, 75, 90)
+            tip: "RAM  " + sensors.mem.usedGiB.toFixed(1) + " / " + sensors.mem.totalGiB.toFixed(1) + " G"
+        }
+        SensorItem {
+            icon: "gpu"
+            valueText: sensors.gpu ? sensors.gpu.temp + "°" : "--"
+            lvl: sensors.gpu ? Logic.level(sensors.gpu.temp, 80, 90) : "normal"
+            tip: sensors.gpu ? "VRAM  " + sensors.gpu.vramUsedMiB + " / " + sensors.gpu.vramTotalMiB + " MiB" : "GPU  n/a"
+        }
+        Divider {}
+        StatusIcons {}
+        Divider {}
+        Item {
+            id: chev
+            width: 26; height: Theme.barHeight
+            Rectangle { anchors.fill: parent; visible: tray.visible; color: "#22e0262b"
+                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 2; color: Theme.red } }
+            Icon {
+                anchors.centerIn: parent; name: "chev"; size: 16
+                color: tray.visible ? Theme.red : "#c9ccd5"
+                rotation: tray.visible ? 180 : 0
+            }
+            MouseArea { anchors.fill: parent; onClicked: tray.toggle() }
+        }
     }
+    TrayMenu { id: tray; screen: bar.screen;  count: bar.trayCount }
 
-    // Right: tray, volume, power profile
-    RowLayout {
-        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-        spacing: 14
-
-        Row {
-            spacing: 8
-            Repeater {
-                model: SystemTray.items
-                delegate: IconImage {
-                    id: trayIcon
-                    required property var modelData
-                    implicitSize: 18
-                    source: modelData.icon
-                    MouseArea {
-                        anchors.fill: parent
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                        onClicked: mouse => {
-                            const item = trayIcon.modelData
-                            if (mouse.button === Qt.MiddleButton) item.secondaryActivate()
-                            else if (mouse.button === Qt.RightButton || item.onlyMenu) {
-                                if (item.hasMenu) {
-                                    const p = trayIcon.mapToItem(null, 0, bar.height)
-                                    item.display(bar, p.x, p.y)
-                                }
-                            } else item.activate()
-                        }
-                        onWheel: wheel => trayIcon.modelData.scroll(wheel.angleDelta.y, false)
-                    }
-                }
-            }
-        }
-
-        // Volume: scroll = ±5 %, click = mute
-        Text {
-            readonly property var audio: bar.sink && bar.sink.audio
-            text: !audio ? "VOL --" : (audio.muted ? "VOL muted" : `VOL ${Math.round(audio.volume * 100)}%`)
-            color: audio && audio.muted ? bar.dim : bar.fg
-            MouseArea {
-                anchors.fill: parent
-                onClicked: if (parent.audio) parent.audio.muted = !parent.audio.muted
-                onWheel: wheel => {
-                    const a = parent.audio
-                    if (a) a.volume = Math.max(0, Math.min(1, a.volume + (wheel.angleDelta.y > 0 ? 0.05 : -0.05)))
-                }
-            }
-        }
-
-        // Power profile: click cycles saver -> balanced -> performance (same as Super+B)
-        Text {
-            readonly property var names: ["SAVER", "BALANCED", "PERF"]
-            text: names[PowerProfiles.profile]
-            color: PowerProfiles.profile === PowerProfile.Performance ? bar.accent : bar.fg
-            MouseArea {
-                anchors.fill: parent
-                onClicked: {
-                    const max = PowerProfiles.hasPerformanceProfile ? 3 : 2
-                    PowerProfiles.profile = (PowerProfiles.profile + 1) % max
-                }
-            }
-        }
+    component Divider: Item {
+        width: 9; height: Theme.barHeight
+        Rectangle { anchors.centerIn: parent; width: 1; height: 14; color: Theme.line2 }
     }
 }

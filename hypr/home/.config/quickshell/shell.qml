@@ -1,9 +1,9 @@
 //@ pragma UseQApplication
 // (needed for tray right-click menus: they are Qt platform menus)
-// shell.qml: phase 2 shell = top bar (workspaces, clock, tray, volume, power profile) + bottom dock.
-// Minimal styling on purpose: the Akira look comes in phase 4.
+// shell.qml: top bar + bottom dock, one per real screen.
 import Quickshell
 import QtQuick
+import "akira"
 
 ShellRoot {
     Variants {

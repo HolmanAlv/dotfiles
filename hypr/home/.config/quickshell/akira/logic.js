@@ -20,7 +20,7 @@ function cutPolygon(w, h, c, cuts) {
 
 function cpuPercent(prev, cur) {
     function parse(s) {
-        var v = s.trim().split(/\s+/).slice(1).map(Number);
+        var v = s.trim().split(/\s+/).slice(1, 9).map(Number); // guest/guest_nice are already in user/nice
         var idle = (v[3] || 0) + (v[4] || 0);
         var total = v.reduce(function (a, b) { return a + b; }, 0);
         return [idle, total];
@@ -36,15 +36,17 @@ function memInfo(text) {
         var m = text.match(new RegExp("^" + key + ":\\s+(\\d+)", "m"));
         return m ? Number(m[1]) : 0;
     }
-    var total = kb("MemTotal"), used = total - kb("MemAvailable");
+    var total = kb("MemTotal"), avail = kb("MemAvailable");
+    var used = avail > 0 ? total - avail : 0;
     var gib = 1024 * 1024;
     return { usedGiB: used / gib, totalGiB: total / gib, ratio: total > 0 ? used / total : 0 };
 }
 
 function parseGpu(line) {
-    var f = String(line).trim().split(",").map(function (s) { return Number(s.trim()); });
-    if (f.length !== 3 || f.some(function (n) { return !isFinite(n) || isNaN(n); })
-        || String(line).trim() === "") return null;
+    var raw = String(line).trim().split(",").map(function (s) { return s.trim(); });
+    var f = raw.map(Number);
+    if (f.length !== 3 || raw.some(function (s) { return s === ""; })
+        || f.some(function (n) { return !isFinite(n); })) return null;
     return { temp: f[0], vramUsedMiB: f[1], vramTotalMiB: f[2] };
 }
 
@@ -53,7 +55,7 @@ function level(value, warn, crit) {
 }
 
 function segments(ratio, n) {
-    return Math.round(Math.min(1, Math.max(0, ratio)) * n);
+    return ratio > 0 ? Math.round(Math.min(1, ratio) * n) : 0; // NaN and <= 0 give 0
 }
 
 function wsState(id, focusedId, occupied) {
@@ -70,7 +72,7 @@ function wifiIcon(connected, strength) {
 }
 
 function profileIcon(profile) {
-    return ["saver", "balanced", "perf"][profile];
+    return ["saver", "balanced", "perf"][profile] || "balanced";
 }
 
 function dockShouldShow(covered, revealed, fullscreen) {
