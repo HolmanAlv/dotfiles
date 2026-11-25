@@ -1,9 +1,22 @@
--- decor.lua: hyprbars title bars on floating windows (plugin built by hypr/bin/build-hypr-plugins.sh).
--- Without the .so (e.g. after a Hyprland update) windows simply have no bar.
-local so = (os.getenv("HOME") or "") .. "/.local/lib/hypr-plugins/hyprbars.so"
-local f = io.open(so, "r")
-if not f then return end
-f:close()
+-- decor.lua: hyprbars title bars on floating windows and the shake-to-find cursor (plugins built by hypr/bin/build-hypr-plugins.sh).
+-- Without a .so (e.g. after a Hyprland update) the plugin is simply not loaded.
+local libdir = (os.getenv("HOME") or "") .. "/.local/lib/hypr-plugins/"
+local function exists(path)
+    local fh = io.open(path, "r")
+    if fh then fh:close() end
+    return fh ~= nil
+end
+
+-- Shake to find: only `shake` is on; the tilt/rotate/stretch cursor modes stay off (mode = none).
+if exists(libdir .. "dynamic-cursors.so") then
+    hl.plugin.load(libdir .. "dynamic-cursors.so")
+    if hl.plugin.dynamic_cursors then
+        hl.config({ plugin = { dynamic_cursors = { enabled = true, mode = "none", shake = { enabled = true } } } })
+    end
+end
+
+local so = libdir .. "hyprbars.so"
+if not exists(so) then return end
 
 hl.plugin.load(so)
 

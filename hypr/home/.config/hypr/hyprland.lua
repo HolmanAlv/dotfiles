@@ -347,3 +347,4 @@ hl.window_rule({
 require("workspaces")
 require("autostart")
 require("decor")
+require("grain")
