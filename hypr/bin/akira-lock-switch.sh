@@ -2,6 +2,7 @@
 # akira-lock-switch.sh on|off: picks the locker hypridle runs (lock binds go through `loginctl lock-session` -> hypridle).
 #   on  = akira-lock (Quickshell), off = hyprlock (fallback, stays installed).
 # Edits the repo's hypridle.conf lock_cmd, installs the config (install.sh) and restarts hypridle.
+# Note: install.sh installs ALL pending changes under hypr/home, not only hypridle.conf.
 set -eu
 R=$(dirname "$(readlink -f "$0")")/..
 case "${1:-}" in
@@ -13,5 +14,7 @@ sed -i "s/^\([[:space:]]*lock_cmd = \).*/\1$CMD/" "$R/home/.config/hypr/hypridle
 grep -q "lock_cmd = $CMD\$" "$R/home/.config/hypr/hypridle.conf"
 sh "$R/install.sh"
 pkill -x hypridle || true
-hyprctl dispatch 'hl.dsp.exec_cmd("hypridle")'
+hyprctl dispatch 'hl.dsp.exec_cmd("hypridle")' || setsid -f hypridle >/dev/null 2>&1
+sleep 1
+pidof hypridle >/dev/null || { echo "WARNING: hypridle is NOT running: no idle/sleep lock. Start it: hypridle &" >&2; exit 1; }
 echo "hypridle lock_cmd: $CMD"

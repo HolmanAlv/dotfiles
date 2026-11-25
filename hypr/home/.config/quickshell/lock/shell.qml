@@ -33,16 +33,31 @@ ShellRoot {
         function onRawEvent(event) { if (event.name === "activelayout") kbProc.running = true }
     }
 
+    property string pamMsg: ""         // PAM text that needs no answer (e.g. faillock's "account is locked"), shown until the next keystroke
+    property bool pamErr: false
+    onTextChanged: if (text !== "") { pamMsg = ""; pamErr = false }
+    property string pending: ""        // the text PAM gets: a copy, so Escape during PAM can't send ""
+
+    // faillock sends two: "The account is locked due to 3 failed logins." + "(10 minutes left to unlock)"
+    function addPamMessage(msg, isError) {
+        pamMsg = pamMsg === "" ? msg : pamMsg + " " + msg
+        pamErr = pamErr || isError
+    }
+
     signal failed
     function submit() {
         if (root.text === "" || pam.active) return   // empty Enter never reaches PAM (faillock counts failures)
+        pending = root.text
         pam.start()
     }
 
     PamContext {
         id: pam
         config: "hyprlock"   // same PAM service as hyprlock: auth include login
-        onPamMessage: if (responseRequired) respond(root.text)
+        onPamMessage: {
+            if (responseRequired) { respond(root.pending); return }
+            root.addPamMessage(message, messageIsError)
+        }
         onCompleted: result => {
             if (result === PamResult.Success) {
                 lock.locked = false
@@ -52,17 +67,22 @@ ShellRoot {
                 root.failed()
             }
             root.text = ""
+            root.pending = ""
         }
-        onError: { root.failures++; root.failed(); root.text = "" }
+        // no onError: PamContext emits completed(PamResult.Error) after error(), which counts the failure once
     }
 
     // Quit once unlocked, and also when the compositor refuses the lock (another locker already holds it).
     Timer { id: quit; interval: 100; onTriggered: Qt.quit() }
 
+    // akira-lock waits for this marker and falls back to hyprlock without it (a QML load error leaves qs running unlocked).
+    Process { id: okMarker; command: ["touch", Quickshell.env("XDG_RUNTIME_DIR") + "/akira-lock.ok"] }
+
     WlSessionLock {
         id: lock
         locked: true
         onLockStateChanged: if (!locked) quit.start()
+        onSecureStateChanged: if (secure) okMarker.running = true
 
         LockSurface { ctx: root }
     }

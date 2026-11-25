@@ -66,7 +66,7 @@ WlSessionLockSurface {
             }
         }
         Item { width: 1; height: 0.4 * surf.u }
-        K { color: Theme.fg; text: "SESSION SUSPENDED &nbsp;" + surf.em("// LOCKED", Theme.red) }
+        K { color: Theme.fg; text: "SESSION SUSPENDED " + surf.em("// LOCKED", Theme.red) }
         K { text: "セッション停止 // 認証待ち"; color: Theme.cyan; font.family: Theme.jp; tracking: 0.06 }
     }
 
@@ -174,7 +174,12 @@ WlSessionLockSurface {
                 K {
                     anchors.horizontalCenter: parent.horizontalCenter
                     size: Math.max(9, 0.9 * surf.u)
-                    text: "ENTER PASSPHRASE TO RESUME SESSION"
+                    width: Math.min(implicitWidth, auth.width - 3.2 * surf.u)
+                    wrapMode: Text.Wrap
+                    horizontalAlignment: Text.AlignHCenter
+                    // PAM system text (faillock lockout etc.) replaces the prompt: red for errors, amber for info
+                    text: surf.ctx.pamMsg === "" ? "ENTER PASSPHRASE TO RESUME SESSION"
+                        : surf.em(surf.ctx.pamMsg.toUpperCase(), surf.ctx.pamErr ? Theme.red : Theme.amber)
                 }
             }
         }
@@ -193,6 +198,7 @@ WlSessionLockSurface {
 
         TextInput {
             id: input
+            Component.onCompleted: text = surf.ctx.text   // a screen added mid-typing starts with the current text
             width: 0; height: 0; opacity: 0
             focus: true
             echoMode: TextInput.Password
