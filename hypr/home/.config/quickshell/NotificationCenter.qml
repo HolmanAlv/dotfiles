@@ -49,6 +49,7 @@ Scope {
             const entry = { id: n.id, appName: n.appName, summary: n.summary, body: n.body,
                             urgency: n.urgency, time: Date.now() }
             const refresh = () => {  // replaces_id updates the same object in place (signals below) or re-emits it
+                if (!root.popups.includes(n)) return
                 root.deadlines[n.id] = Date.now() + root.ttl
                 root.history = root.history.map(h => h.id === n.id
                     ? { id: n.id, appName: n.appName, summary: n.summary, body: n.body, urgency: n.urgency, time: Date.now() } : h)

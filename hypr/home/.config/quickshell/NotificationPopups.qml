@@ -40,6 +40,7 @@ PanelWindow {
                 borderColor: n.urgency === NotificationUrgency.Critical ? Theme.red : Theme.line2
 
                 HoverHandler { onHoveredChanged: win.center.setHover(card.n, hovered) }
+                Component.onDestruction: win.center.setHover(card.n, false)
 
                 MouseArea {
                     anchors.fill: parent
