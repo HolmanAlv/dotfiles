@@ -21,7 +21,7 @@ PanelWindow {
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Qt.alpha(Theme.poster, 0.95) }
-            GradientStop { position: 0.20; color: "#1a0506" }
+            GradientStop { position: 0.30; color: "#1a0506" }
             GradientStop { position: 0.42; color: Theme.panelAlpha }
             GradientStop { position: 1; color: Theme.panelAlpha }
         }

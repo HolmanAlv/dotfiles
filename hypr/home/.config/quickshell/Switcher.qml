@@ -5,7 +5,6 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import QtQuick
 import "akira"
-import "akira/logic.js" as Logic
 
 // Alt+Tab window switcher, driven by binds.lua through `qs ipc call switcher next|prev|commit|cancel`
 // (Alt+Tab enters the "switcher" submap: Tab / Shift+Tab move, releasing Alt commits, Escape cancels).

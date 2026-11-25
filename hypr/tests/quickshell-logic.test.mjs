@@ -84,6 +84,10 @@ test("icons: all names exist", () => {
   for (const n of NAMES) assert.ok(Array.isArray(ICONS[n]) && ICONS[n].length > 0, n);
 });
 
+test("icons: at most 4 paths per icon (R4-1)", () => {
+  for (const [n, list] of Object.entries(ICONS)) assert.ok(list.length <= 4, `${n} has ${list.length} paths`);
+});
+
 test("icons: straight segments only, inside 0..16", () => {
   for (const n of NAMES) for (const e of ICONS[n]) {
     assert.match(e.d, /^[MmLlHhVvZz0-9 .,-]+$/, n);

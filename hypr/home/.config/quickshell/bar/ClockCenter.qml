@@ -11,6 +11,7 @@ Item {
     height: Theme.barHeight
 
     SystemClock { id: clock; precision: SystemClock.Seconds }
+    readonly property var loc: Qt.locale((Quickshell.env("LC_TIME") || "").split(".")[0])   // day/month names follow LC_TIME (es_CO), not LANG
     FontMetrics { id: fm19; font.family: Theme.display; font.pixelSize: 19; font.bold: true }
     FontMetrics { id: fm13; font.family: Theme.display; font.pixelSize: 13; font.bold: true }
 
@@ -44,7 +45,7 @@ Item {
         Item { width: 7; height: 1 }
         Text {
             y: fm19.ascent - fmD.ascent
-            text: Qt.formatDate(clock.date, "ddd dd.MM.yy").toUpperCase()
+            text: root.loc.toString(clock.date, "ddd dd.MM.yy").toUpperCase()
             color: Theme.dim
             font.family: Theme.display; font.pixelSize: 11; font.letterSpacing: 1.7
         }
@@ -81,13 +82,13 @@ Item {
                 anchors { fill: parent; margins: 18 }
                 spacing: 6
                 Text {
-                    text: Qt.formatDate(clock.date, "MMMM yyyy").toUpperCase()
+                    text: root.loc.toString(clock.date, "MMMM yyyy").toUpperCase()
                     color: Theme.dim
                     font.family: Theme.display; font.pixelSize: 11; font.letterSpacing: 2
                 }
                 DayOfWeekRow {
                     width: parent.width; height: 22
-                    locale: Qt.locale()
+                    locale: root.loc
                     delegate: Text {
                         required property string shortName
                         text: shortName.toUpperCase()
@@ -100,7 +101,7 @@ Item {
                     width: parent.width; height: 168
                     month: clock.date.getMonth()
                     year: clock.date.getFullYear()
-                    locale: Qt.locale()
+                    locale: root.loc
                     delegate: Text {
                         required property var model
                         horizontalAlignment: Text.AlignHCenter

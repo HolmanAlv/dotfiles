@@ -13,7 +13,7 @@ PanelWindow {
     anchors { top: true; right: true }
     margins { top: Theme.barHeight + 8; right: 8 }
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.layer: WlrLayer.Top   // like mako: under fullscreen windows (no popups over games)
     WlrLayershell.namespace: "akira-notifications"
     implicitWidth: 420
     implicitHeight: Math.max(1, stack.implicitHeight)
@@ -37,6 +37,7 @@ PanelWindow {
                 height: 40 + Math.max(col.implicitHeight, 32) + (acts.length ? 36 : 0)
                 tab: "NOTIF // " + n.appName.toUpperCase()
                 tabRight: "通知"
+                tabRightColor: Theme.cyan
                 borderColor: n.urgency === NotificationUrgency.Critical ? Theme.red : Theme.line2
 
                 HoverHandler { onHoveredChanged: win.center.setHover(card.n, hovered) }

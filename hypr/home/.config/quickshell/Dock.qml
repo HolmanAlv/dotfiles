@@ -3,9 +3,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
 import QtQuick
-import QtQuick.Effects
 import "akira"
-import "akira/logic.js" as Logic
 
 // Vertical dock on the right edge, drawn over windows (reserves no space).
 // "Dodge windows" like Plasma: hidden while a window on the visible workspace overlaps it,
@@ -63,7 +61,7 @@ Scope {
     readonly property var hmon: Hyprland.monitorFor(screen)
     readonly property bool fullscreen: {
         const ws = hmon && hmon.activeWorkspace
-        return !!ws && ws.toplevels.values.some(t => t.lastIpcObject && t.lastIpcObject.fullscreen > 0)
+        return !!ws && ws.toplevels.values.some(t => t.lastIpcObject && (t.lastIpcObject.fullscreen & 2) !== 0)
     }
 
     // Window geometry (lastIpcObject) only updates on refresh; Hyprland sends no event while a floating

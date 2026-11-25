@@ -6,7 +6,7 @@ Item {
     property string text: ""
     height: 18
     property real fontSize: 11
-    width: label.implicitWidth + 8 + height / 2
+    width: label.implicitWidth + 5 + height * 0.75   // right padding clears the 45° cut (CJK glyphs run wide)
 
     Shape {
         anchors.fill: parent

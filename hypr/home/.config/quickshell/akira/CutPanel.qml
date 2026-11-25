@@ -6,6 +6,7 @@ Item {
     id: root
     property string tab: ""
     property string tabRight: ""
+    property color tabRightColor: Theme.dim
     property string brackets: ""
     property int chamfer: Theme.chamfer
     property color fillColor: Theme.panelAlpha
@@ -37,7 +38,7 @@ Item {
     Text {
         visible: root.tabRight !== ""
         text: root.tabRight
-        color: Theme.dim
+        color: root.tabRightColor
         font.family: Theme.display
         font.pixelSize: 10
         anchors { right: parent.right; rightMargin: root.chamfer + 4; top: parent.top; topMargin: 3 }
