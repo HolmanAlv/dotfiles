@@ -7,6 +7,7 @@ import "akira"
 
 ShellRoot {
     Launcher {}
+    PowerMenu {}
     NotificationCenter { id: notifCenter }
     NotificationPopups { center: notifCenter }
     Variants {

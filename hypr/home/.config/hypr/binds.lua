@@ -36,8 +36,8 @@ hl.bind("SUPER + SHIFT + S", sh("mkdir -p ~/Pictures/Screenshots; g=$(slurp) || 
 hl.bind("CTRL + ALT + L", sh("loginctl lock-session"))   -- hypridle runs hyprlock
 hl.bind("SUPER + L", sh("loginctl lock-session"))
 hl.bind("XF86PowerOff", sh("loginctl lock-session"))     -- logind ignores the key (hyprland-power.conf)
-hl.bind("CTRL + ALT + Delete", app("wlogout -n -P 0"))
-hl.bind("SUPER + X", app("wlogout -n -P 0"))
+hl.bind("CTRL + ALT + Delete", sh("qs ipc call power toggle"))
+hl.bind("SUPER + X", sh("qs ipc call power toggle"))
 hl.bind("CTRL + ALT + Escape", sh("hyprctl kill"))      -- click a window to kill it
 hl.bind("SUPER + CTRL + Escape", sh("hyprctl kill"))
 hl.bind("SUPER + B", sh([[p=$(powerprofilesctl get); case $p in performance) n=balanced;; balanced) n=power-saver;; *) n=performance;; esac; powerprofilesctl set $n && notify-send -a "Power profile" -i preferences-system-power "Power profile" "$n"]]))

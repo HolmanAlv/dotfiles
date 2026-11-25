@@ -76,7 +76,8 @@ const ictx = {};
 vm.runInNewContext(iconsSrc + "\nthis.ICONS = ICONS;", ictx);
 const ICONS = ictx.ICONS;
 const NAMES = ["cpu", "ram", "gpu", "down", "wifi-1", "wifi-2", "wifi-3", "wifi-off", "ethernet", "bt",
-  "bt-off", "vol", "vol-mute", "mic", "mic-mute", "saver", "balanced", "perf", "bell", "bell-dnd", "chev", "search"];
+  "bt-off", "vol", "vol-mute", "mic", "mic-mute", "saver", "balanced", "perf", "bell", "bell-dnd", "chev", "search",
+  "lock", "logout", "suspend", "reboot", "shutdown"];
 
 test("icons: all names exist", () => {
   for (const n of NAMES) assert.ok(Array.isArray(ICONS[n]) && ICONS[n].length > 0, n);
