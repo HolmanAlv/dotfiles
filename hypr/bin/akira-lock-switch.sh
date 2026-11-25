@@ -1,6 +1,8 @@
 #!/bin/sh
 # akira-lock-switch.sh on|off: picks the locker hypridle runs (lock binds go through `loginctl lock-session` -> hypridle).
 #   on  = akira-lock (Quickshell), off = hyprlock (fallback, stays installed).
+#   on also sets misc.allow_session_lock_restore = true in hyprland.lua (a new locker may replace a crashed one, so
+#   akira-lock's hyprlock fallback always works); off removes it again.
 # Edits the repo's hypridle.conf lock_cmd, installs the config (install.sh) and restarts hypridle.
 # Note: install.sh installs ALL pending changes under hypr/home, not only hypridle.conf.
 set -eu
@@ -12,6 +14,12 @@ case "${1:-}" in
 esac
 sed -i "s/^\([[:space:]]*lock_cmd = \).*/\1$CMD/" "$R/home/.config/hypr/hypridle.conf"
 grep -q "lock_cmd = $CMD\$" "$R/home/.config/hypr/hypridle.conf"
+L="$R/home/.config/hypr/hyprland.lua"
+sed -i '/allow_session_lock_restore = true/d' "$L"
+if [ "$1" = on ]; then
+    sed -i 's/^    misc = {$/&\n        allow_session_lock_restore = true, -- akira-lock-switch.sh on: a new locker may replace a crashed one/' "$L"
+    grep -q "allow_session_lock_restore = true" "$L" || { echo "misc block not found in $L" >&2; exit 1; }
+fi
 sh "$R/install.sh"
 pkill -x hypridle || true
 hyprctl dispatch 'hl.dsp.exec_cmd("hypridle")' || setsid -f hypridle >/dev/null 2>&1

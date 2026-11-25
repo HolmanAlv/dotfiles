@@ -3,10 +3,12 @@
 # QML_IMPORT_PATH makes the shared ~/.config/quickshell/akira importable as the "akira" module.
 # Software backend like the bar (quickshell.service): no NVIDIA GL context, far less memory.
 # Fail-safe: qs keeps running even when the QML fails to load (no lock at all), so the lock touches a marker once the
-# compositor confirms it; without the marker in 5 s, qs is killed and hyprlock locks instead.
+# compositor confirms it; if qs exits first or there is no marker within 15 s, qs is killed and hyprlock locks instead
+# (with misc.allow_session_lock_restore, set by akira-lock-switch.sh on, hyprlock can replace even a started lock).
 # This script stays alive under its own name (no exec on success) so hypridle's `pidof -x akira-lock` finds it.
 # AKIRA_LOCK_QML overrides the config path (tests only).
-M="${XDG_RUNTIME_DIR:-/tmp}/akira-lock.ok"
+export AKIRA_LOCK_OK="${XDG_RUNTIME_DIR:-/tmp}/akira-lock.ok"   # the QML touches exactly this path
+M=$AKIRA_LOCK_OK
 rm -f "$M"
 QT_QUICK_BACKEND=software QML_IMPORT_PATH="$HOME/.config/quickshell${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" \
     qs -p "${AKIRA_LOCK_QML:-$HOME/.config/quickshell/lock/shell.qml}" &
@@ -14,7 +16,7 @@ QS=$!
 i=0
 while [ ! -e "$M" ]; do
     i=$((i + 1))
-    if [ "$i" -gt 50 ] || ! kill -0 "$QS" 2>/dev/null; then   # ponytail: fixed 5 s budget, raise it if a slow start trips it
+    if [ "$i" -gt 150 ] || ! kill -0 "$QS" 2>/dev/null; then   # ponytail: fixed 15 s budget, raise it if a slow start trips it
         kill "$QS" 2>/dev/null
         echo "akira-lock: lock not confirmed, falling back to hyprlock" >&2
         exec hyprlock

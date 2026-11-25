@@ -76,7 +76,7 @@ ShellRoot {
     Timer { id: quit; interval: 100; onTriggered: Qt.quit() }
 
     // akira-lock waits for this marker and falls back to hyprlock without it (a QML load error leaves qs running unlocked).
-    Process { id: okMarker; command: ["touch", Quickshell.env("XDG_RUNTIME_DIR") + "/akira-lock.ok"] }
+    Process { id: okMarker; command: ["touch", Quickshell.env("AKIRA_LOCK_OK")] }   // path exported by akira-lock
 
     WlSessionLock {
         id: lock
