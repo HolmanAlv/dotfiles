@@ -78,3 +78,23 @@ function profileIcon(profile) {
 function dockShouldShow(covered, revealed, fullscreen) {
     return !fullscreen && (!covered || revealed);
 }
+
+function foldText(s) {
+    return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+function rankApps(query, apps) {
+    var q = foldText(query).trim();
+    var byName = function (a, b) { return a.name.localeCompare(b.name); };
+    if (q === "") return apps.slice().sort(byName).slice(0, 50);
+    var out = [];
+    apps.forEach(function (a) {
+        var name = foldText(a.name), r = -1;
+        if (name.split(/[\s\-_.]+/).some(function (w) { return w.indexOf(q) === 0; })) r = 0;
+        else if (name.indexOf(q) >= 0) r = 1;
+        else if ([a.genericName || "", a.id || ""].concat(a.keywords || []).some(function (t) { return foldText(t).indexOf(q) >= 0; })) r = 2;
+        if (r >= 0) out.push({ r: r, a: a });
+    });
+    out.sort(function (x, y) { return x.r - y.r || byName(x.a, y.a); });
+    return out.slice(0, 50).map(function (o) { return o.a; });
+}

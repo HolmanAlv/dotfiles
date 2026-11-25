@@ -34,5 +34,6 @@ var ICONS = {
     "perf": [{ d: "M9.5 1.5L3.5 9h4.5l-1.5 5.5L13 6.5H8.5z" }],
     "bell": BELL,
     "bell-dnd": BELL.concat([SLASH]),
-    "chev": [{ d: "M4 6l4 4 4-4" }]
+    "chev": [{ d: "M4 6l4 4 4-4" }],
+    "search": [{ d: "M4.5 1.5h4l3 3v4l-3 3h-4l-3-3v-4z" }, { d: "M10.5 10.5l4 4" }]
 };

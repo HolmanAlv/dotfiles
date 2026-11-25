@@ -6,6 +6,7 @@ import QtQuick
 import "akira"
 
 ShellRoot {
+    Launcher {}
     Variants {
         // No bar/dock on the Sunshine virtual screens (tablet, third screen).
         model: Quickshell.screens.filter(s => !s.name.startsWith("Virtual-"))

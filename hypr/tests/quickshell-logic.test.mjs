@@ -10,7 +10,7 @@ const src = readFileSync(path, "utf8").replace(/^\.pragma library.*$/m, "");
 const ctx = {};
 vm.runInNewContext(src, ctx);
 const { cornerCuts, cutPolygon, cpuPercent, memInfo, parseGpu, level, segments,
-  wsState, hostTag, wifiIcon, profileIcon, dockShouldShow } = ctx;
+  wsState, hostTag, wifiIcon, profileIcon, dockShouldShow, foldText, rankApps } = ctx;
 
 test("cornerCuts", () => {
   deepEqual(cornerCuts(false, ""), { tl: true, tr: true, br: true, bl: true });
@@ -76,7 +76,7 @@ const ictx = {};
 vm.runInNewContext(iconsSrc + "\nthis.ICONS = ICONS;", ictx);
 const ICONS = ictx.ICONS;
 const NAMES = ["cpu", "ram", "gpu", "down", "wifi-1", "wifi-2", "wifi-3", "wifi-off", "ethernet", "bt",
-  "bt-off", "vol", "vol-mute", "mic", "mic-mute", "saver", "balanced", "perf", "bell", "bell-dnd", "chev"];
+  "bt-off", "vol", "vol-mute", "mic", "mic-mute", "saver", "balanced", "perf", "bell", "bell-dnd", "chev", "search"];
 
 test("icons: all names exist", () => {
   for (const n of NAMES) assert.ok(Array.isArray(ICONS[n]) && ICONS[n].length > 0, n);
@@ -112,4 +112,29 @@ test("hardening", () => {
   equal(profileIcon(7), "balanced");
   equal(profileIcon(-1), "balanced");
   equal(segments(NaN, 5), 0);
+});
+
+test("foldText", () => {
+  equal(foldText("Música"), "musica");
+  equal(foldText("DOLPH"), "dolph");
+});
+
+const fx = [
+  { id: "org.kde.dolphin", name: "Dolphin", genericName: "File Manager", keywords: [] },
+  { id: "discord", name: "Discord", genericName: "", keywords: [] },
+  { id: "steam", name: "Steam", genericName: "", keywords: [] },
+  { id: "mousepad", name: "Mousepad", genericName: "Text Editor", keywords: [] },
+];
+
+test("rankApps", () => {
+  deepEqual(rankApps("", fx).map(a => a.name), ["Discord", "Dolphin", "Mousepad", "Steam"]);
+  const d = rankApps("d", fx);
+  equal(d[0].name, "Discord");
+  equal(d[1].name, "Dolphin");
+  equal(rankApps("DOLPH", fx).length, 1);
+  equal(rankApps("editor", fx)[0].name, "Mousepad");
+  deepEqual(rankApps("zzz", fx), []);
+  equal(rankApps("pad", fx)[0].name, "Mousepad"); // substring of name
+  equal(rankApps("kde", fx)[0].name, "Dolphin"); // id match
+  equal(rankApps("", Array.from({ length: 80 }, (_, i) => ({ id: "a" + i, name: "A" + i, genericName: "", keywords: [] }))).length, 50);
 });

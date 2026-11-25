@@ -10,10 +10,10 @@ end
 local WS_MAX = 4 -- fixed workspaces 1-4 (Ctrl+F5..F12 stay free for apps)
 
 -- ── Apps and launcher ────────────────────────────────────────────────
-hl.bind("SUPER + space", app("rofi -show drun"))
-hl.bind("ALT + F1", app("rofi -show drun"))
-hl.bind("ALT + F3", app("rofi -show drun"))
-hl.bind("CTRL + Escape", app("rofi -show drun"))
+hl.bind("SUPER + space", sh("qs ipc call launcher toggle"))
+hl.bind("ALT + F1", sh("qs ipc call launcher toggle"))
+hl.bind("ALT + F3", sh("qs ipc call launcher toggle"))
+hl.bind("CTRL + Escape", sh("qs ipc call launcher toggle"))
 hl.bind("ALT + F2", app("rofi -show run"))
 hl.bind("SUPER + R", app("rofi -show run"))
 hl.bind("CTRL + ALT + T", app("kitty"))

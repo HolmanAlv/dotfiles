@@ -36,7 +36,7 @@ PanelWindow {
             text: Logic.hostTag(ws.focusedId)
             height: Theme.barHeight
             fontSize: 14
-            MouseArea { anchors.fill: parent; onClicked: Quickshell.execDetached(["rofi", "-show", "drun"]) }
+            MouseArea { anchors.fill: parent; onClicked: Quickshell.execDetached(["qs", "ipc", "call", "launcher", "toggle"]) }
         }
         Workspaces { id: ws; anchors.verticalCenter: parent.verticalCenter }
     }
