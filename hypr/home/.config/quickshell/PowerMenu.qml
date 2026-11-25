@@ -5,16 +5,17 @@ import QtQuick
 import "akira"
 
 // Power menu (replaces wlogout). Toggled with `qs ipc call power toggle`.
-// REBOOT and SHUT DOWN need a second press within 3 s (label turns to CONFIRM).
+// LOG OUT, REBOOT and SHUT DOWN need a second press within 3 s (label turns to CONFIRM).
 Scope {
     id: root
     property bool open: false
     property int sel: 0
     property int armed: -1   // index waiting for its confirming press, -1 = none
 
+    // Session is uwsm-managed (wayland-wm@hyprland.desktop), so `uwsm stop` is the right logout.
     readonly property var items: [
         { icon: "lock",     label: "LOCK",     key: Qt.Key_L, cmd: ["loginctl", "lock-session"], confirm: false },
-        { icon: "logout",   label: "LOG OUT",  key: Qt.Key_O, cmd: ["uwsm", "stop"],             confirm: false },
+        { icon: "logout",   label: "LOG OUT",  key: Qt.Key_O, cmd: ["uwsm", "stop"],             confirm: true },
         { icon: "suspend",  label: "SUSPEND",  key: Qt.Key_S, cmd: ["systemctl", "suspend"],     confirm: false },
         { icon: "reboot",   label: "REBOOT",   key: Qt.Key_R, cmd: ["systemctl", "reboot"],      confirm: true },
         { icon: "shutdown", label: "SHUT DOWN", key: Qt.Key_D, cmd: ["systemctl", "poweroff"],   confirm: true }
@@ -26,13 +27,14 @@ Scope {
         open = false
         Quickshell.execDetached(items[i].cmd)
     }
-    function handle(key) {
+    function handle(key, mods) {
         const n = items.length
         if (key === Qt.Key_Escape) open = false
         else if (key === Qt.Key_Right || key === Qt.Key_Down || key === Qt.Key_Tab) sel = (sel + 1) % n
         else if (key === Qt.Key_Left || key === Qt.Key_Up || key === Qt.Key_Backtab) sel = (sel + n - 1) % n
         else if (key === Qt.Key_Return || key === Qt.Key_Enter) run(sel)
         else {
+            if (mods & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return false
             const i = items.findIndex(it => it.key === key)
             if (i < 0) return false
             run(i)
@@ -71,7 +73,10 @@ Scope {
             FocusScope {
                 id: keys
                 anchors.fill: parent
-                Keys.onPressed: e => { if (root.handle(e.key)) e.accepted = true }
+                Keys.onPressed: e => {
+                    if (e.isAutoRepeat) { e.accepted = true; return } // a held key must not confirm
+                    if (root.handle(e.key, e.modifiers)) e.accepted = true
+                }
 
                 Row {
                     anchors { fill: parent; topMargin: 44; leftMargin: 20; rightMargin: 20; bottomMargin: 20 }
