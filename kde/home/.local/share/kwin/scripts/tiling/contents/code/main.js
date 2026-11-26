@@ -334,7 +334,12 @@ function main() {
             const w = stack[i], r = w.frameGeometry;
             if (w.minimized || w.hidden || !(w.onAllDesktops || w.desktops.some(d => d.id === desk))) continue;
             if (p.x < r.x || p.x >= r.x + r.width || p.y < r.y || p.y >= r.y + r.height) continue;
-            if (inTree(s, id(w)) && (!a || id(a) !== id(w))) workspace.activeWindow = w;
+            if (!inTree(s, id(w)) || (a && id(a) === id(w))) return;
+            // Activating raises it; floating windows that were above go back on top, in their order (Hyprland keeps them above)
+            const above = stack.slice(i + 1).filter(o => !o.minimized && !o.specialWindow && !inTree(s, id(o))
+                && (o.onAllDesktops || o.desktops.some(d => d.id === desk)));
+            workspace.activeWindow = w;
+            above.forEach(o => workspace.raiseWindow(o));
             return;
         }
     });

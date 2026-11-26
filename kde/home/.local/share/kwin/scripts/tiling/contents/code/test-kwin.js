@@ -19,7 +19,12 @@ const mk = x => ({
 const A = mk(10), B = mk(400), C = mk(800);
 const wins = [A, B, C], shortcuts = {}, timers = [];
 const workspace = {
-    currentDesktop: desk, activeScreen: out, activeWindow: null, windowList: () => wins.slice(),
+    currentDesktop: desk, activeScreen: out, windowList: () => wins.slice(),
+    // Like KWin: activating a window raises it; raiseWindow puts it on top
+    _active: null,
+    get activeWindow() { return this._active; },
+    set activeWindow(w) { this._active = w; if (w) this.raiseWindow(w); },
+    raiseWindow(w) { wins.splice(wins.indexOf(w), 1); wins.push(w); },
     clientArea: () => ({x: 0, y: 0, width: 1000, height: 600}),
     windowAdded: sig(), windowRemoved: sig(), windowActivated: sig(), currentDesktopChanged: sig(),
     cursorPos: {x: 0, y: 0}, cursorPosChanged: sig(),
@@ -35,7 +40,7 @@ const callDBus = () => {};
 eval(src);
 
 const flush = () => timers.splice(0).forEach(t => t.timeout.fire());
-const act = w => { workspace.activeWindow = w; workspace.windowActivated.fire(w); };
+const act = w => { workspace._active = w; workspace.windowActivated.fire(w); };
 const g = w => [w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height];
 const press = name => { shortcuts[name](); flush(); };
 
@@ -74,6 +79,7 @@ hover(700, 200);                                      // over B (floating, on to
 assert.strictEqual(workspace.activeWindow, C);
 hover(700, 500);                                      // over A, outside B
 assert.strictEqual(workspace.activeWindow, A);
+assert.strictEqual(wins[wins.length - 1], B);         // floating B stays on top of the focused tiled A
 act(B); hover(-50, -50);                              // nowhere: no change
 assert.strictEqual(workspace.activeWindow, B);
 act(C); press("Tiling: window"); act(A); press("Tiling: window");   // nothing tiled
