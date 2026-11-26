@@ -324,6 +324,20 @@ function main() {
         if (w && inTree(s, id(w))) s.focus = id(w);
     });
     workspace.currentDesktopChanged.connect(queue);
+    // Focus follows the mouse over tiled windows (Hyprland follow_mouse), never through a window on top
+    workspace.cursorPosChanged.connect(() => {
+        const s = state(), a = workspace.activeWindow;
+        if (!s || !s.tree || (a && (a.move || a.resize))) return;
+        const p = workspace.cursorPos, desk = workspace.currentDesktop.id;
+        const stack = workspace.stackingOrder || workspace.windowList();  // bottom to top
+        for (let i = stack.length - 1; i >= 0; i--) {
+            const w = stack[i], r = w.frameGeometry;
+            if (w.minimized || w.hidden || !(w.onAllDesktops || w.desktops.some(d => d.id === desk))) continue;
+            if (p.x < r.x || p.x >= r.x + r.width || p.y < r.y || p.y >= r.y + r.height) continue;
+            if (inTree(s, id(w)) && (!a || id(a) !== id(w))) workspace.activeWindow = w;
+            return;
+        }
+    });
 
     registerShortcut("Tiling: window", "Tiling: tile or float the active window", "Meta+T", tileWindow);
     registerShortcut("Tiling: toggle", "Tiling: all windows of this desktop on or off", "Meta+Alt+T", toggle);

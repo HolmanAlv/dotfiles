@@ -41,7 +41,7 @@ Meta+T moved from KWin's tile editor (now unbound) to the tiling script; Meta+Al
 | Meta+Ctrl+Alt+arrows | Move the window's edge 40 px; outside tiling, up maximizes |
 | Ctrl+Shift+Esc | System Monitor |
 
-Tiling is Hyprland-style dwindle with 2 px gaps and no title bars: each tiled window splits the last focused one in half along its longer side, and a closed window's neighbor takes its space. Dropping a window on another swaps them, and resizing one moves its neighbors. Dialogs, fullscreen, maximized and all-desktops windows stay out.
+Tiling is Hyprland-style dwindle with 2 px gaps and no title bars: each tiled window splits the last focused one in half along its longer side, and a closed window's neighbor takes its space. Dropping a window on another swaps them, and resizing one moves its neighbors. Dialogs, fullscreen, maximized and all-desktops windows stay out. Focus follows the mouse over tiled windows (as in Hyprland); floating windows still take a click, and a floating window on top keeps the focus while the pointer is over it.
 
 ## Fonts
 
@@ -78,4 +78,4 @@ That last part is why the clock is `org.holman.neonclock` and not the stock one,
 
 - `sh kde/test-roundtrip.sh`: install, change and restore in a throwaway HOME.
 - `node kde/home/.local/share/kwin/scripts/tiling/contents/code/main.js`: the dwindle tree (insert, remove, layout, edge moves) and the per-window choice.
-- `node kde/home/.local/share/kwin/scripts/tiling/contents/code/test-kwin.js`: the script against a fake KWin (Meta+T one by one, Meta+Alt+T on and back to floating).
+- `node kde/home/.local/share/kwin/scripts/tiling/contents/code/test-kwin.js`: the script against a fake KWin (Meta+T one by one, Meta+Alt+T on and back to floating, focus follows the mouse over tiled windows).

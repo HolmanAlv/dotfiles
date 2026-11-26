@@ -22,6 +22,8 @@ const workspace = {
     currentDesktop: desk, activeScreen: out, activeWindow: null, windowList: () => wins.slice(),
     clientArea: () => ({x: 0, y: 0, width: 1000, height: 600}),
     windowAdded: sig(), windowRemoved: sig(), windowActivated: sig(), currentDesktopChanged: sig(),
+    cursorPos: {x: 0, y: 0}, cursorPosChanged: sig(),
+    get stackingOrder() { return wins.slice(); },  // bottom to top
 };
 const KWin = {MaximizeArea: 2};
 function QTimer() {
@@ -59,4 +61,22 @@ assert.ok([A, B, C].every(w => w.noBorder && g(w)[1] <= 301));
 press("Tiling: toggle");
 assert.deepStrictEqual([g(A), g(B), g(C)], [[10, 100, 300, 200], [420, 120, 320, 240], [800, 100, 300, 200]]);
 assert.ok([A, B, C].every(w => !w.noBorder));
+// Focus follows the mouse over tiled windows only, never through a window on top
+const hover = (x, y) => { workspace.cursorPos = {x, y}; workspace.cursorPosChanged.fire(); };
+act(C); press("Tiling: window");
+act(A); press("Tiling: window");                      // C | A, both tiled; B floats
+assert.deepStrictEqual([g(C), g(A)], [[0, 0, 499, 600], [501, 0, 499, 600]]);
+hover(100, 300);
+assert.strictEqual(workspace.activeWindow, C);
+B.frameGeometry = {x: 600, y: 100, width: 300, height: 200};
+wins.splice(wins.indexOf(B), 1); wins.push(B);       // B floats on top of A
+hover(700, 200);                                      // over B (floating, on top): no change
+assert.strictEqual(workspace.activeWindow, C);
+hover(700, 500);                                      // over A, outside B
+assert.strictEqual(workspace.activeWindow, A);
+act(B); hover(-50, -50);                              // nowhere: no change
+assert.strictEqual(workspace.activeWindow, B);
+act(C); press("Tiling: window"); act(A); press("Tiling: window");   // nothing tiled
+act(B); hover(100, 300);
+assert.strictEqual(workspace.activeWindow, B);        // floating windows still need a click
 console.log("ok");
