@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=rofi: Run command
+Comment=Launcher shortcut (KDE Akira)
+Exec=rofi -show run
+Icon=rofi
+NoDisplay=true
