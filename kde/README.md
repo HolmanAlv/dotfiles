@@ -34,7 +34,7 @@ Meta+T moved from KWin's tile editor (now unbound) to the tiling script. The onl
 | Key | Action |
 |---|---|
 | Meta+T | Tile or float the active window (every desktop floats by default; Hyprland-style dwindle: a new window splits the last focused one along its longer side) |
-| Meta+Shift+T | Tile every window of this desktop, or turn tiling off there |
+| Meta+Shift+T | Tile every window of this desktop; again: every window goes back to where it floated, with its title bar |
 | Meta+Ctrl+H/J/K/L | Focus left, down, up, right |
 | Meta+Ctrl+Shift+H/J/K/L | Swap with that neighbor |
 | Meta+Ctrl+Return | The active window changes places with the first one |
@@ -78,3 +78,4 @@ That last part is why the clock is `org.holman.neonclock` and not the stock one,
 
 - `sh kde/test-roundtrip.sh`: install, change and restore in a throwaway HOME.
 - `node kde/home/.local/share/kwin/scripts/tiling/contents/code/main.js`: the dwindle tree (insert, remove, layout, edge moves) and the per-window choice.
+- `node kde/home/.local/share/kwin/scripts/tiling/contents/code/test-kwin.js`: the script against a fake KWin (Meta+T one by one, Meta+Shift+T on and back to floating).

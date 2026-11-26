@@ -186,7 +186,14 @@ function main() {
         const desk = workspace.currentDesktop, s = desks.get(desk.id);
         clearPicks(desk);
         if (s && s.all) {
-            for (const k of leaves(s.tree)) free.delete(k);
+            // Every window goes back to where it floated, title bar first so the frame size is right
+            for (const w of workspace.windowList()) {
+                const k = id(w);
+                if (!inTree(s, k)) continue;
+                if (bare.delete(k)) w.noBorder = false;
+                if (free.has(k)) w.frameGeometry = free.get(k);
+                free.delete(k);
+            }
             desks.delete(desk.id);
             osd("Tiling off");
         } else {
