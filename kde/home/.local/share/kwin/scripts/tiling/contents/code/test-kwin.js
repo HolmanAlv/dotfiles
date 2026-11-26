@@ -52,7 +52,7 @@ act(B); press("Tiling: window");
 act(C); press("Tiling: window");                      // everything floating again
 assert.deepStrictEqual([g(B), g(C)], [[400, 100, 300, 200], [800, 100, 300, 200]]);
 
-// Meta+Shift+T: all windows tile; again: all go back to where they floated, with their title bars
+// Meta+Alt+T: all windows tile; again: all go back to where they floated, with their title bars
 B.frameGeometry = {x: 420, y: 120, width: 320, height: 240};   // moved by hand while floating
 press("Tiling: toggle");
 assert.ok([A, B, C].every(w => w.noBorder && g(w)[1] <= 301));

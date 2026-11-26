@@ -1,4 +1,4 @@
-// tiling: Hyprland-style dwindle tiling for KWin. Every desktop floats; Meta+T tiles one window, Meta+Shift+T all.
+// tiling: Hyprland-style dwindle tiling for KWin. Every desktop floats; Meta+T tiles one window, Meta+Alt+T all.
 // The shortcuts are listed in kde/README.md. Self-check without KWin: node main.js
 "use strict";
 
@@ -69,7 +69,7 @@ function shift(cuts, vertical, edge, span, delta) {
     return false;
 }
 
-// Per-window choice (Meta+T) wins over the desktop's default (Meta+Shift+T = all).
+// Per-window choice (Meta+T) wins over the desktop's default (Meta+Alt+T = all).
 const wants = (pick, all, wid) => pick.has(wid) ? pick.get(wid) : all;
 
 // The index of the rect closest to a in direction d (h, j, k, l), or -1.
@@ -175,7 +175,7 @@ function main() {
         queue();
     }
 
-    // Forget the per-window choices on this desktop, so Meta+Shift+T starts clean.
+    // Forget the per-window choices on this desktop, so Meta+Alt+T starts clean.
     function clearPicks(desk) {
         for (const w of workspace.windowList()) {
             if (w.desktops.some(d => d.id === desk.id)) pick.delete(id(w));
@@ -326,7 +326,7 @@ function main() {
     workspace.currentDesktopChanged.connect(queue);
 
     registerShortcut("Tiling: window", "Tiling: tile or float the active window", "Meta+T", tileWindow);
-    registerShortcut("Tiling: toggle", "Tiling: all windows of this desktop on or off", "Meta+Shift+T", toggle);
+    registerShortcut("Tiling: toggle", "Tiling: all windows of this desktop on or off", "Meta+Alt+T", toggle);
     registerShortcut("Tiling: make main", "Tiling: the active window changes places with the first one", "Meta+Ctrl+Return", makeMain);
     for (const [key, d, name] of [["H", "h", "left"], ["J", "j", "down"], ["K", "k", "up"], ["L", "l", "right"]]) {
         registerShortcut("Tiling: focus " + name, "Tiling: focus the window " + name, "Meta+Ctrl+" + key, () => focus(d));
