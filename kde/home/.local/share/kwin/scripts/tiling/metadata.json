@@ -2,7 +2,7 @@
     "KPackageStructure": "KWin/Script",
     "KPlugin": {
         "Authors": [{"Name": "Holman Alvarado"}],
-        "Description": "Golden spiral tiling, off until Meta+Shift+T",
+        "Description": "Hyprland-style dwindle tiling: Meta+T tiles one window, Meta+Shift+T the whole desktop",
         "Id": "tiling",
         "License": "MIT",
         "Name": "Tiling",

@@ -1,45 +1,76 @@
-// tiling: golden spiral tiling for KWin, ported from home/.local/bin/tiling. Off at login.
+// tiling: Hyprland-style dwindle tiling for KWin. Every desktop floats; Meta+T tiles one window, Meta+Shift+T all.
 // The shortcuts are listed in kde/README.md. Self-check without KWin: node main.js
 "use strict";
 
 const GAP = 2;      // px between windows
-const PHI = 0.618;  // each window takes this share of the free space; the next one gets the rest
 const STEP = 40;    // px per key press when resizing
 
-// Right, down, left, up: each window cuts rs[i] of the free space and leaves the rest to the next ones.
-function spiral(n, x, y, w, h, rs) {
-    const rects = [], cuts = [];
-    for (let i = 0; i < n - 1; i++) {
-        if (i % 2 === 0) {
-            const a = Math.trunc(w * rs[i]);
-            const first = i % 4 === 0;
-            rects.push(first ? [x, y, a, h] : [x + w - a, y, a, h]);
-            cuts.push({i, vertical: true, pos: first ? x + a : x + w - a, lo: y, hi: y + h, size: w, sign: first ? 1 : -1});
-            if (first) x += a;
-            w -= a;
-        } else {
-            const a = Math.trunc(h * rs[i]);
-            const first = i % 4 === 1;
-            rects.push(first ? [x, y, w, a] : [x, y + h - a, w, a]);
-            cuts.push({i, vertical: false, pos: first ? y + a : y + h - a, lo: x, hi: x + w, size: h, sign: first ? 1 : -1});
-            if (first) y += a;
-            h -= a;
+// Tree node: a leaf {win: id} or a split {a, b, ratio} where ratio is a's share.
+const leaves = n => !n ? [] : n.win !== undefined ? [n.win] : leaves(n.a).concat(leaves(n.b));
+
+// Hyprland dwindle: the new window splits leaf `at` (else the last leaf) and goes right or below.
+function insert(tree, at, wid) {
+    if (!tree) return {win: wid};
+    const ids = leaves(tree);
+    const target = ids.includes(at) ? at : ids[ids.length - 1];
+    const go = n => {
+        if (n.win !== undefined) return n.win === target ? {a: n, b: {win: wid}, ratio: 0.5} : n;
+        n.a = go(n.a);
+        n.b = go(n.b);
+        return n;
+    };
+    return go(tree);
+}
+
+// The removed window's sibling takes the parent's place.
+function remove(tree, wid) {
+    if (!tree) return null;
+    if (tree.win !== undefined) return tree.win === wid ? null : tree;
+    const a = remove(tree.a, wid), b = remove(tree.b, wid);
+    if (!a) return b;
+    if (!b) return a;
+    tree.a = a;
+    tree.b = b;
+    return tree;
+}
+
+// Each split cuts its box along the longer side, recomputed every time (Hyprland preserve_split = false).
+function dwindle(tree, x, y, w, h) {
+    const rects = new Map(), cuts = [];
+    (function walk(n, x, y, w, h) {
+        if (!n) return;
+        if (n.win !== undefined) {
+            rects.set(n.win, [x, y, w, h]);
+            return;
         }
-    }
-    rects.push([x, y, w, h]);
+        const vertical = w > h;  // the cut line is vertical: side by side
+        const size = vertical ? w : h, a = Math.trunc(size * n.ratio);
+        if (vertical) {
+            cuts.push({node: n, vertical, pos: x + a, lo: y, hi: y + h, size});
+            walk(n.a, x, y, a, h);
+            walk(n.b, x + a, y, w - a, h);
+        } else {
+            cuts.push({node: n, vertical, pos: y + a, lo: x, hi: x + w, size});
+            walk(n.a, x, y, w, a);
+            walk(n.b, x, y + a, w, h - a);
+        }
+    })(tree, x, y, w, h);
     return {rects, cuts};
 }
 
 // Moves the cut on that edge of a window by delta px; false if the edge is the screen's.
-function shift(cuts, ratios, vertical, edge, span, delta) {
+function shift(cuts, vertical, edge, span, delta) {
     for (const c of cuts) {
         if (c.vertical === vertical && Math.abs(c.pos - edge) <= GAP && c.lo < span[1] && span[0] < c.hi) {
-            ratios[c.i] = Math.min(0.9, Math.max(0.1, ratios[c.i] + c.sign * delta / c.size));
+            c.node.ratio = Math.min(0.9, Math.max(0.1, c.node.ratio + delta / c.size));
             return true;
         }
     }
     return false;
 }
+
+// Per-window choice (Meta+T) wins over the desktop's default (Meta+Shift+T = all).
+const wants = (pick, all, wid) => pick.has(wid) ? pick.get(wid) : all;
 
 // The index of the rect closest to a in direction d (h, j, k, l), or -1.
 function neighbor(a, rects, d) {
@@ -56,9 +87,11 @@ function neighbor(a, rects, d) {
 }
 
 function main() {
-    const desks = new Map();  // desktop id -> {output, order, ratios, cuts}
+    const desks = new Map();  // desktop id -> {output, tree, cuts, all, focus}
+    const pick = new Map();   // window -> true (Meta+T tiled it) / false (Meta+T floated it)
+    const free = new Map();   // window -> its floating rect, put back when it leaves the tree
     const bare = new Set();   // windows whose title bar was removed here
-    const maxed = new Set();  // maximized by the user: out of the spiral until restored
+    const maxed = new Set();  // maximized by the user: out of the tree until restored
     const check = new Set();  // their maximize state changed: read it when placing
     const base = new Map();   // window -> rect it was placed in; what differs was changed by the mouse
 
@@ -68,6 +101,7 @@ function main() {
     const same = (a, b) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
     const areaOf = w => workspace.clientArea(KWin.MaximizeArea, w.output, workspace.currentDesktop);
     const osd = text => callDBus("org.kde.plasmashell", "/org/kde/osdService", "org.kde.osdService", "showText", "view-grid-symbolic", text);
+    const inTree = (s, k) => !!s && leaves(s.tree).includes(k);
 
     const timer = new QTimer();
     timer.singleShot = true;
@@ -78,16 +112,12 @@ function main() {
     function tileable(w, s) {
         return w.normalWindow && !w.transient && !w.skipTaskbar && !w.minimized && !w.fullScreen && !w.onAllDesktops
             && w.moveable && w.resizeable && w.desktops.length === 1 && w.desktops[0].id === workspace.currentDesktop.id
-            && (!s || w.output.name === s.output.name) && !maxed.has(id(w));
+            && (!s || (w.output.name === s.output.name && wants(pick, s.all, id(w)))) && !maxed.has(id(w));
     }
 
     function retile() {
         const all = workspace.windowList();
         for (const w of all) {
-            if (bare.has(id(w)) && !(w.desktops.length === 1 && desks.has(w.desktops[0].id))) {
-                w.noBorder = false;
-                bare.delete(id(w));
-            }
             if (check.delete(id(w))) {
                 // Only here, after KWin reported a change: a single tiled window also fills the area
                 if (same(geo(w), areaOf(w))) maxed.add(id(w));
@@ -95,49 +125,103 @@ function main() {
             }
         }
         const s = state();
-        if (!s) return;
-        const wins = all.filter(w => tileable(w, s));
-        const here = new Set(wins.map(id));
-        const known = new Set(s.order.map(id));
-        s.order = s.order.filter(w => here.has(id(w))).concat(wins.filter(w => !known.has(id(w))));
-        for (const w of s.order) {
-            if (!w.noBorder) {
-                w.noBorder = true;
-                bare.add(id(w));
+        if (s) {
+            const wins = all.filter(w => tileable(w, s));
+            const here = new Set(wins.map(id));
+            for (const k of leaves(s.tree)) if (!here.has(k)) s.tree = remove(s.tree, k);
+            for (const w of wins) {
+                if (inTree(s, id(w))) continue;
+                if (!free.has(id(w))) free.set(id(w), geo(w));
+                s.tree = insert(s.tree, s.focus, id(w));
+                if (workspace.activeWindow && id(workspace.activeWindow) === id(w)) s.focus = id(w);
             }
         }
-        while (s.ratios.length < s.order.length - 1) s.ratios.push(PHI);
+        for (const w of all) {
+            const d = w.desktops.length === 1 ? desks.get(w.desktops[0].id) : null;
+            if (bare.has(id(w)) && !inTree(d, id(w))) {
+                w.noBorder = false;
+                bare.delete(id(w));
+            }
+        }
+        if (!s || !s.tree) return;
+        const byId = new Map(all.map(w => [id(w), w]));
         const a = workspace.clientArea(KWin.MaximizeArea, s.output, workspace.currentDesktop);
         const g = GAP / 2;
-        const {rects, cuts} = spiral(s.order.length, a.x - g, a.y - g, a.width + GAP, a.height + GAP, s.ratios);
+        const {rects, cuts} = dwindle(s.tree, a.x - g, a.y - g, a.width + GAP, a.height + GAP);
         s.cuts = cuts;
-        s.order.forEach((w, i) => {
-            const r = {x: rects[i][0] + g, y: rects[i][1] + g, width: rects[i][2] - GAP, height: rects[i][3] - GAP};
-            base.set(id(w), r);
+        for (const [k, rc] of rects) {
+            const w = byId.get(k);
+            if (!w) continue;
+            if (!w.noBorder) {
+                w.noBorder = true;
+                bare.add(k);
+            }
+            const r = {x: rc[0] + g, y: rc[1] + g, width: rc[2] - GAP, height: rc[3] - GAP};
+            base.set(k, r);
             w.frameGeometry = r;
-        });
+        }
     }
 
-    function exchange(s, a, b) {
-        const i = s.order.findIndex(w => id(w) === id(a)), j = s.order.findIndex(w => id(w) === id(b));
-        if (i < 0 || j < 0) return;
-        const t = s.order[i];
-        s.order[i] = s.order[j];
-        s.order[j] = t;
+    function exchange(s, x, y) {
+        const ids = leaves(s.tree);
+        if (!ids.includes(x) || !ids.includes(y)) return;
+        (function walk(n) {
+            if (n.win === undefined) {
+                walk(n.a);
+                walk(n.b);
+            } else if (n.win === x) n.win = y;
+            else if (n.win === y) n.win = x;
+        })(s.tree);
         queue();
     }
 
+    // Forget the per-window choices on this desktop, so Meta+Shift+T starts clean.
+    function clearPicks(desk) {
+        for (const w of workspace.windowList()) {
+            if (w.desktops.some(d => d.id === desk.id)) pick.delete(id(w));
+        }
+    }
+
     function toggle() {
-        const desk = workspace.currentDesktop;
-        if (desks.delete(desk.id)) {
+        const desk = workspace.currentDesktop, s = desks.get(desk.id);
+        clearPicks(desk);
+        if (s && s.all) {
+            for (const k of leaves(s.tree)) free.delete(k);
+            desks.delete(desk.id);
             osd("Tiling off");
         } else {
-            desks.set(desk.id, {output: workspace.activeScreen, order: [], ratios: [], cuts: []});
+            if (s) s.all = true;
+            else desks.set(desk.id, {output: workspace.activeScreen, tree: null, cuts: [], all: true, focus: null});
             // Maximized windows join when tiling starts; maximizing one later takes it out
             for (const w of workspace.windowList()) {
                 if (tileable(w) && same(geo(w), areaOf(w))) w.setMaximize(false, false);
             }
             osd("Tiling on");
+        }
+        queue();
+    }
+
+    function tileWindow() {
+        const w = workspace.activeWindow, desk = workspace.currentDesktop;
+        if (!w || !w.normalWindow) return;
+        const k = id(w);
+        let s = desks.get(desk.id);
+        if (inTree(s, k)) {
+            pick.set(k, false);
+            s.tree = remove(s.tree, k);
+            if (bare.delete(k)) w.noBorder = false;
+            const r = free.get(k);
+            if (r) w.frameGeometry = r;
+            free.delete(k);
+            osd("Floating");
+        } else {
+            if (!s) {
+                s = {output: w.output, tree: null, cuts: [], all: false, focus: null};
+                desks.set(desk.id, s);
+            }
+            if (maxed.delete(k)) w.setMaximize(false, false);
+            pick.set(k, true);
+            osd("Tiled");
         }
         queue();
     }
@@ -156,28 +240,26 @@ function main() {
 
     function move(d) {
         const s = state(), b = adjacent(d);
-        if (s && b) exchange(s, workspace.activeWindow, b);
+        if (s && b) exchange(s, id(workspace.activeWindow), id(b));
     }
 
+    // Hyprland's "main": the active window changes places with the first one.
     function makeMain() {
         const s = state(), a = workspace.activeWindow;
-        const i = s && a ? s.order.findIndex(w => id(w) === id(a)) : -1;
-        if (i < 0) return;
-        s.order.unshift(s.order.splice(i, 1)[0]);
-        queue();
+        if (s && a && inTree(s, id(a))) exchange(s, id(a), leaves(s.tree)[0]);
     }
 
     function resize(d) {
         const s = state(), a = workspace.activeWindow;
         if (!a) return;
         const r = base.get(id(a));
-        if (s && r) {
+        if (s && r && inTree(s, id(a))) {
             const vertical = d === "left" || d === "right";
             const delta = d === "right" || d === "down" ? STEP : -STEP;
             // The right or bottom edge first; if that is the screen's, the other one
             const edges = vertical ? [r.x + r.width, r.x] : [r.y + r.height, r.y];
             const span = vertical ? [r.y, r.y + r.height] : [r.x, r.x + r.width];
-            if (edges.some(e => shift(s.cuts, s.ratios, vertical, e, span, delta))) queue();
+            if (edges.some(e => shift(s.cuts, vertical, e, span, delta))) queue();
         } else if (d === "up") {
             const maximized = same(geo(a), areaOf(a));
             a.setMaximize(!maximized, !maximized);
@@ -186,23 +268,23 @@ function main() {
 
     function dropped(w) {
         const s = state(), b = base.get(id(w));
-        if (!s || !b || !s.order.some(o => id(o) === id(w))) return;
+        if (!s || !b || !inTree(s, id(w))) return;
         const g = geo(w);
         if (g.width === b.width && g.height === b.height) {
             // Moved: dropped on another window they change places; otherwise it goes back to its slot
             const cx = g.x + g.width / 2, cy = g.y + g.height / 2;
-            const o = s.order.find(o => {
-                const r = base.get(id(o));
-                return id(o) !== id(w) && r.x <= cx && cx < r.x + r.width && r.y <= cy && cy < r.y + r.height;
+            const o = leaves(s.tree).find(k => {
+                const r = base.get(k);
+                return k !== id(w) && r && r.x <= cx && cx < r.x + r.width && r.y <= cy && cy < r.y + r.height;
             });
-            if (o) exchange(s, w, o);
+            if (o) exchange(s, id(w), o);
         } else {
             // Resized: the neighbors follow
             const across = [b.y, b.y + b.height], along = [b.x, b.x + b.width];
-            if (g.x !== b.x) shift(s.cuts, s.ratios, true, b.x, across, g.x - b.x);
-            if (g.x + g.width !== b.x + b.width) shift(s.cuts, s.ratios, true, b.x + b.width, across, g.x + g.width - b.x - b.width);
-            if (g.y !== b.y) shift(s.cuts, s.ratios, false, b.y, along, g.y - b.y);
-            if (g.y + g.height !== b.y + b.height) shift(s.cuts, s.ratios, false, b.y + b.height, along, g.y + g.height - b.y - b.height);
+            if (g.x !== b.x) shift(s.cuts, true, b.x, across, g.x - b.x);
+            if (g.x + g.width !== b.x + b.width) shift(s.cuts, true, b.x + b.width, across, g.x + g.width - b.x - b.width);
+            if (g.y !== b.y) shift(s.cuts, false, b.y, along, g.y - b.y);
+            if (g.y + g.height !== b.y + b.height) shift(s.cuts, false, b.y + b.height, along, g.y + g.height - b.y - b.height);
         }
         queue();
     }
@@ -226,13 +308,19 @@ function main() {
     });
     workspace.windowRemoved.connect(w => {
         for (const set of [bare, maxed, check]) set.delete(id(w));
-        base.delete(id(w));
+        for (const map of [base, pick, free]) map.delete(id(w));
         queue();
+    });
+    // New windows split the last focused tiled window, as in Hyprland
+    workspace.windowActivated.connect(w => {
+        const s = state();
+        if (w && inTree(s, id(w))) s.focus = id(w);
     });
     workspace.currentDesktopChanged.connect(queue);
 
-    registerShortcut("Tiling: toggle", "Tiling: toggle on this desktop", "Meta+Shift+T", toggle);
-    registerShortcut("Tiling: make main", "Tiling: make the active window the main one", "Meta+Ctrl+Return", makeMain);
+    registerShortcut("Tiling: window", "Tiling: tile or float the active window", "Meta+T", tileWindow);
+    registerShortcut("Tiling: toggle", "Tiling: all windows of this desktop on or off", "Meta+Shift+T", toggle);
+    registerShortcut("Tiling: make main", "Tiling: the active window changes places with the first one", "Meta+Ctrl+Return", makeMain);
     for (const [key, d, name] of [["H", "h", "left"], ["J", "j", "down"], ["K", "k", "up"], ["L", "l", "right"]]) {
         registerShortcut("Tiling: focus " + name, "Tiling: focus the window " + name, "Meta+Ctrl+" + key, () => focus(d));
         registerShortcut("Tiling: swap " + name, "Tiling: swap with the window " + name, "Meta+Ctrl+Shift+" + key, () => move(d));
@@ -246,20 +334,25 @@ if (typeof workspace !== "undefined") {
     main();
 } else {
     const assert = require("assert");
-    const R = [PHI, PHI, PHI];
-
-    assert.deepStrictEqual(spiral(1, 0, 0, 1000, 600, R).rects, [[0, 0, 1000, 600]]);
-    assert.deepStrictEqual(spiral(3, 0, 0, 1000, 600, R).rects, [[0, 0, 618, 600], [618, 0, 382, 370], [618, 370, 382, 230]]);
-    const four = spiral(4, 0, 0, 1000, 600, R);
-    assert.deepStrictEqual(four.rects[2], [764, 370, 236, 230]);
-    assert.deepStrictEqual(four.rects[3], [618, 370, 146, 230]);
-    assert.strictEqual(four.rects.reduce((sum, r) => sum + r[2] * r[3], 0), 1000 * 600);  // no gaps, no overlaps
-
-    const ratios = [PHI];
-    const {cuts} = spiral(2, 0, 0, 1000, 600, ratios);
-    assert.ok(shift(cuts, ratios, true, 618, [0, 600], 100));
-    assert.strictEqual(ratios[0], PHI + 0.1);
-    assert.ok(!shift(cuts, ratios, true, 1000, [0, 600], 100));  // the screen's edge
+    let t = insert(null, null, "a");
+    assert.deepStrictEqual([...dwindle(t, 0, 0, 1000, 600).rects], [["a", [0, 0, 1000, 600]]]);
+    t = insert(t, "a", "b");                       // wide box: side by side
+    assert.deepStrictEqual([...dwindle(t, 0, 0, 1000, 600).rects], [["a", [0, 0, 500, 600]], ["b", [500, 0, 500, 600]]]);
+    t = insert(t, "b", "c");                       // b is 500x600, taller: stacked
+    assert.deepStrictEqual(dwindle(t, 0, 0, 1000, 600).rects.get("c"), [500, 300, 500, 300]);
+    const {rects, cuts} = dwindle(t, 0, 0, 1000, 600);
+    assert.strictEqual([...rects.values()].reduce((s, r) => s + r[2] * r[3], 0), 1000 * 600);  // no gaps, no overlaps
+    assert.ok(shift(cuts, true, 500, [0, 600], 100));   // move the a|b edge right
+    assert.deepStrictEqual(dwindle(t, 0, 0, 1000, 600).rects.get("a"), [0, 0, 600, 600]);
+    assert.ok(!shift(cuts, true, 1000, [0, 600], 100)); // the screen's edge
+    t = remove(t, "b");                            // c takes b's place
+    assert.deepStrictEqual(dwindle(t, 0, 0, 1000, 600).rects.get("c"), [600, 0, 400, 600]);
+    assert.strictEqual(remove(insert(null, null, "a"), "a"), null);
+    const pick = new Map([["a", true], ["b", false]]);
+    assert.strictEqual(wants(pick, false, "a"), true);   // picked on a floating desktop
+    assert.strictEqual(wants(pick, false, "c"), false);  // default floating
+    assert.strictEqual(wants(pick, true, "b"), false);   // floated out of an all-tiled desktop
+    assert.strictEqual(wants(pick, true, "c"), true);    // all-tiled desktop default
 
     const rect = (x, y) => ({x, y, width: 100, height: 100});
     const around = [rect(-200, 0), rect(200, 0), rect(0, -200), rect(0, 200)];

@@ -29,18 +29,19 @@ In System Settings, a theme change needs "Desktop and window layout" ticked. If 
 
 ## Shortcuts
 
-Nothing existing was rebound. The only move is Ctrl+Alt+T: same key, now it opens the active theme's terminal.
+Meta+T moved from KWin's tile editor (now unbound) to the tiling script. The only move is Ctrl+Alt+T: same key, now it opens the active theme's terminal.
 
 | Key | Action |
 |---|---|
-| Meta+Shift+T | Tiling on or off, for this desktop |
+| Meta+T | Tile or float the active window (every desktop floats by default; Hyprland-style dwindle: a new window splits the last focused one along its longer side) |
+| Meta+Shift+T | Tile every window of this desktop, or turn tiling off there |
 | Meta+Ctrl+H/J/K/L | Focus left, down, up, right |
 | Meta+Ctrl+Shift+H/J/K/L | Swap with that neighbor |
-| Meta+Ctrl+Return | Make the active window the main one |
+| Meta+Ctrl+Return | The active window changes places with the first one |
 | Meta+Ctrl+Alt+arrows | Move the window's edge 40 px; outside tiling, up maximizes |
 | Ctrl+Shift+Esc | System Monitor |
 
-Tiling is a golden spiral with 2 px gaps and no title bars. Dropping a window on another swaps them, and resizing one moves its neighbors. Dialogs, fullscreen, maximized and all-desktops windows stay out.
+Tiling is Hyprland-style dwindle with 2 px gaps and no title bars: each tiled window splits the last focused one in half along its longer side, and a closed window's neighbor takes its space. Dropping a window on another swaps them, and resizing one moves its neighbors. Dialogs, fullscreen, maximized and all-desktops windows stay out.
 
 ## Fonts
 
@@ -76,4 +77,4 @@ That last part is why the clock is `org.holman.neonclock` and not the stock one,
 ## Checks
 
 - `sh kde/test-roundtrip.sh`: install, change and restore in a throwaway HOME.
-- `node kde/home/.local/share/kwin/scripts/tiling/contents/code/main.js`: the spiral's geometry.
+- `node kde/home/.local/share/kwin/scripts/tiling/contents/code/main.js`: the dwindle tree (insert, remove, layout, edge moves) and the per-window choice.
