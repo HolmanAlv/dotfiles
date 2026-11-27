@@ -1,0 +1,6 @@
+[Daemon]
+LockGrace=7200
+Timeout=360
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///home/holman/Pictures/Wallpapers/Akira.jpg
