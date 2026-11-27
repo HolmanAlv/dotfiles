@@ -2,6 +2,6 @@
 Type=Application
 Name=Akira launcher
 Comment=Launcher shortcut (KDE Akira)
-Exec=sh -c "qs -p \"$HOME/.config/quickshell-kde\" ipc call launcher toggle || rofi -show drun"
+Exec=akira-launcher
 Icon=rofi
 NoDisplay=true

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Super+Space on KDE: toggle the Akira Quickshell launcher; rofi if quickshell-kde is not running.
+qs -p "$HOME/.config/quickshell-kde" ipc call launcher toggle || exec rofi -show drun
