@@ -16,7 +16,8 @@ StatusMenu {
     tab: "BLUETOOTH // 青歯"
     tabRight: ad && ad.enabled ? devs.filter(d => d.connected).length + " LINKED" : "OFF"
     implicitWidth: 380
-    bodyHeight: Math.max(38, ad && ad.enabled ? list.height + 20 : 0)
+    // Fixed size like KDE's applets: a popup that changes height while shown vanishes (Quickshell/KWin).
+    bodyHeight: maxRows * 34 + 20
 
     Component.onDestruction: if (ad && ad.discovering) ad.discovering = false
 
@@ -47,7 +48,7 @@ StatusMenu {
         id: list
         visible: !!menu.ad && menu.ad.enabled
         x: 16; y: 66; width: parent.width - 32
-        height: Math.min(contentHeight, menu.maxRows * 34)
+        height: menu.maxRows * 34
         clip: true; spacing: 4; boundsBehavior: Flickable.StopAtBounds
         model: menu.devs
         delegate: Column {

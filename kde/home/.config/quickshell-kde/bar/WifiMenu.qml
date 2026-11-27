@@ -12,15 +12,27 @@ StatusMenu {
     property var sel: null
     property bool askPsk: false
     readonly property var cur: dev ? dev.networks.values.find(n => n.connected) : null
-    readonly property var nets: dev ? dev.networks.values
-        .filter(n => n.name !== "" && n.name.toLowerCase().indexOf(query.toLowerCase()) >= 0)
-        .sort((a, b) => b.connected - a.connected || b.known - a.known || b.signalStrength - a.signalStrength) : []
+    // Rebuilt only when networks come or go, the link changes or the search changes, never on signal
+    // updates (a new list every few seconds would jump the scroll and the selection); frozen while typing a password.
+    property var nets: []
+    function refresh(force) {
+        if (!force && (askPsk || sel || list.contentY > 0)) return   // don't move rows under the user
+        nets = dev ? dev.networks.values
+            .filter(n => n.name !== "" && n.name.toLowerCase().indexOf(query.toLowerCase()) >= 0)
+            .sort((a, b) => b.connected - a.connected || b.known - a.known || b.signalStrength - a.signalStrength) : []
+    }
+    Component.onCompleted: refresh(true)
+    onQueryChanged: refresh(true)
+    onCurChanged: refresh(true)
+    onAskPskChanged: refresh()
+    Connections { target: menu.dev ? menu.dev.networks : null; function onValuesChanged() { menu.refresh() } }
     readonly property int maxRows: 9
 
     tab: "WI-FI // 無線"
     tabRight: Networking.wifiEnabled ? (cur ? cur.name.toUpperCase() : "NO LINK") : "OFF"
     implicitWidth: 380
-    bodyHeight: Math.max(38, Networking.wifiEnabled ? list.height + 20 : 0)
+    // Fixed size like KDE's applets: a popup that changes height while shown vanishes (Quickshell/KWin).
+    bodyHeight: maxRows * 34 + 20
 
     // Scan only while open; the menu is destroyed on close, so switch the scanner off explicitly.
     Component.onDestruction: if (dev) dev.scannerEnabled = false
@@ -64,12 +76,18 @@ StatusMenu {
         text: !Networking.wifiEnabled ? "WI-FI IS OFF" : menu.query ? "NO MATCH" : "SCANNING..."
         color: Theme.dim; font.family: Theme.display; font.pixelSize: 12; font.letterSpacing: 2
     }
-    ListView {
+    Flickable {
         id: list
         visible: Networking.wifiEnabled
         x: 16; y: 66; width: parent.width - 32
-        height: Math.min(contentHeight, menu.maxRows * 34)
-        clip: true; spacing: 4; boundsBehavior: Flickable.StopAtBounds
+        height: menu.maxRows * 34
+        contentHeight: rows.height
+        clip: true; boundsBehavior: Flickable.StopAtBounds
+        onMovementEnded: if (contentY === 0) menu.refresh()
+        Column {
+        id: rows
+        width: list.width; spacing: 4
+        Repeater {
         model: menu.nets
         delegate: Column {
             id: row
@@ -123,6 +141,8 @@ StatusMenu {
                     onClicked: { row.modelData.forget(); menu.sel = null }
                 }
             }
+        }
+        }
         }
     }
 }

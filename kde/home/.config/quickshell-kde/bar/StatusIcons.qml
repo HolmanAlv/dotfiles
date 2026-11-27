@@ -6,6 +6,7 @@ import Quickshell.Services.UPower
 import Quickshell.Services.Mpris
 import Quickshell.Io
 import QtQuick
+import QtQuick.Shapes
 import "../akira"
 
 Row {
@@ -24,7 +25,7 @@ Row {
     readonly property var srcAudio: source && source.audio
 
     readonly property var bat: UPower.displayDevice
-    Drives { id: drives }
+    Drives { id: removables }
 
     // Open/close a popup by name (Bar's IpcHandler: `qs -p ~/.config/quickshell-kde ipc call bar popup wifi`).
     function popup(name) {
@@ -77,8 +78,9 @@ Row {
         // Holds a KWin Night Light inhibit while running ("SUSPEND"); outlives the popup.
         Process {
             id: nightLightOff
-            command: ["python3", "-c", "import gi\nfrom gi.repository import Gio, GLib\n"
-                + "Gio.bus_get_sync(Gio.BusType.SESSION).call_sync('org.kde.KWin', '/org/kde/KWin/NightLight', "
+            // `bus` must stay referenced: if Python frees the connection, KWin sees the caller leave and uninhibits.
+            command: ["python3", "-c", "import gi\nfrom gi.repository import Gio, GLib\nbus = Gio.bus_get_sync(Gio.BusType.SESSION)\n"
+                + "bus.call_sync('org.kde.KWin', '/org/kde/KWin/NightLight', "
                 + "'org.kde.KWin.NightLight', 'inhibit', None, None, 0, -1, None)\nGLib.MainLoop().run()"]
         }
     }
@@ -107,10 +109,10 @@ Row {
     }
     Cell {   // only while a removable drive is plugged in, like KDE's Disks & Devices
         id: drivesCell
-        visible: drives.list.length > 0
+        visible: removables.list.length > 0
         icon: "drive"
         onClicked: drivesPop.toggle()
-        PopupLoader { id: drivesPop; DevicesMenu { target: drivesCell; drives: drives; onDismissed: drivesPop.close() } }
+        PopupLoader { id: drivesPop; DevicesMenu { target: drivesCell; drives: removables; onDismissed: drivesPop.close() } }
     }
     Item {   // battery: level fill, bolt while charging, percentage while on battery
         id: batCell
@@ -121,12 +123,17 @@ Row {
         Row {
             id: batRow
             anchors.centerIn: parent; spacing: 5
-            Item {
-                width: 18; height: 10; anchors.verticalCenter: parent.verticalCenter
-                Rectangle { width: 16; height: 10; color: "transparent"; border { width: 1.5; color: batCell.low ? Theme.red : Theme.fg } }
-                Rectangle { x: 16; y: 3; width: 2; height: 4; color: batCell.low ? Theme.red : Theme.fg }
-                Rectangle { x: 3; y: 3; height: 4; width: 10 * batCell.pct; color: batCell.low ? Theme.red : Theme.fg }
-                Icon { visible: root.bat.state === UPowerDeviceState.Charging; anchors.centerIn: parent; name: "perf"; size: 12; color: Theme.red }
+            Shape {   // vertical cell with a cut top-right corner (Akira), filled from the bottom
+                id: cellShape
+                readonly property color c: batCell.low ? Theme.red : Theme.fg
+                width: 10; height: 16; anchors.verticalCenter: parent.verticalCenter
+                ShapePath {
+                    strokeColor: cellShape.c; strokeWidth: 1.5; fillColor: "transparent"
+                    capStyle: ShapePath.SquareCap; joinStyle: ShapePath.MiterJoin
+                    PathSvg { path: "M3 0.75h3M0.75 2.75h6l2.5 2.5v10H0.75z" }
+                }
+                Rectangle { x: 2.75; width: 4.5; y: 13.25 - height; height: 8.5 * batCell.pct; color: cellShape.c }
+                Icon { visible: root.bat.state === UPowerDeviceState.Charging; anchors.centerIn: parent; name: "perf"; size: 10; color: Theme.red }
             }
             Text { visible: UPower.onBattery; anchors.verticalCenter: parent.verticalCenter; text: Math.round(batCell.pct * 100) + "%"
                    color: batCell.low ? Theme.red : Theme.fg; font.family: Theme.mono; font.pixelSize: 11 }

@@ -13,9 +13,9 @@ StatusMenu {
     property var nl: ({})          // {enabled, running, inhibited, daylight, temp}
 
     tab: "DISPLAY // 輝度"
-    tabRight: nl.enabled ? (nl.inhibited ? "NIGHT LIGHT OFF" : nl.temp + "K") : ""
+    tabRight: nl.enabled && !nl.inhibited && !nl.daylight ? "FILTER " + nl.temp + "K" : ""
     implicitWidth: 360
-    bodyHeight: 72 + displays.length * 50
+    bodyHeight: 76 + displays.length * 50
 
     readonly property string q: "qdbus6 org.kde.ScreenBrightness "
     Process {
@@ -36,7 +36,13 @@ StatusMenu {
             menu.nl = { enabled: f[0] === "true", running: f[1] === "true", inhibited: f[2] === "true", daylight: f[3] === "true", temp: +f[4] }
         } }
     }
-    Timer { id: nlRefresh; interval: 600; onTriggered: nlRead.running = true }
+    // Live state: re-read on every NightLight property change (inhibit, transitions, schedule).
+    Process {
+        running: true
+        command: ["dbus-monitor", "--session", "type='signal',path='/org/kde/KWin/NightLight',member='PropertiesChanged'"]
+        stdout: SplitParser { onRead: l => { if (l.indexOf("PropertiesChanged") >= 0) nlRefresh.restart() } }
+    }
+    Timer { id: nlRefresh; interval: 150; onTriggered: nlRead.running = true }
 
     // DDC/CI is slow: send the last slider value at most every 200 ms.
     property var pending: null
@@ -67,23 +73,31 @@ StatusMenu {
         Item { width: 1; height: 6 }
         MenuHead { text: "NIGHT LIGHT" }
         Item {
+            // The warm color filter: ON (night, warm), PAUSED (held off from here), DAYTIME (no filter now), DISABLED (in Settings)
+            readonly property string st: !menu.nl.enabled ? "DISABLED" : menu.nl.inhibited ? "PAUSED" : menu.nl.daylight ? "DAYTIME" : "ON"
+            id: nlRow
             width: parent.width; height: 30
             Icon { id: bulb; x: 8; anchors.verticalCenter: parent.verticalCenter; name: "bulb"; size: 14
-                   color: menu.nl.running && !menu.nl.inhibited ? Theme.red : Theme.dim }
-            Text {
+                   color: nlRow.st === "ON" ? Theme.red : Theme.dim }
+            Column {
                 anchors { left: bulb.right; leftMargin: 12; verticalCenter: parent.verticalCenter }
-                text: !menu.nl.enabled ? "OFF" : menu.nl.inhibited ? "SUSPENDED"
-                    : (menu.nl.daylight ? "DAY  " : "NIGHT  ") + menu.nl.temp + "K"
-                color: Theme.fg; font.family: Theme.display; font.pixelSize: 13; font.letterSpacing: 1
+                Text { text: "FILTER " + nlRow.st; color: Theme.fg; font.family: Theme.display; font.pixelSize: 13; font.letterSpacing: 1 }
+                Text { text: nlRow.st === "DISABLED" ? "TURN IT ON IN SETTINGS" : "SCREEN AT " + menu.nl.temp + "K"
+                       color: Theme.dim; font.family: Theme.display; font.pixelSize: 10; font.letterSpacing: 1 }
             }
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: 6
                 MenuBtn {
-                    visible: !!menu.nl.enabled
-                    label: menu.inhibitor && menu.inhibitor.running ? "RESUME" : "SUSPEND"
-                    on: !!menu.inhibitor && menu.inhibitor.running
-                    onClicked: { menu.inhibitor.running = !menu.inhibitor.running; nlRefresh.restart() }
+                    // Acts on what KWin reports; RESUME also restarts a holder that lost its inhibit.
+                    visible: nlRow.st !== "DISABLED"
+                    label: menu.nl.inhibited ? "RESUME" : "PAUSE"
+                    on: !!menu.nl.inhibited
+                    onClicked: {
+                        const wantPause = !menu.nl.inhibited
+                        menu.inhibitor.running = false
+                        if (wantPause) Qt.callLater(() => menu.inhibitor.running = true)
+                    }
                 }
                 MenuBtn { label: "CONFIGURE"; onClicked: { Quickshell.execDetached(["systemsettings", "kcm_nightlight"]); menu.visible = false } }
             }

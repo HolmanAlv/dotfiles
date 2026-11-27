@@ -50,6 +50,8 @@ StatusMenu {
     Item {
         id: body
         x: 16; y: 32; width: parent.width - 32; height: menu.bodyHeight - 6
+        // Wheel anywhere on the calendar steps month / year / decade; clicks pass through.
+        MouseArea { anchors.fill: parent; z: 10; acceptedButtons: Qt.NoButton; onWheel: w => menu.step(w.angleDelta.y > 0 ? -1 : 1) }
 
         Text {
             id: title
@@ -77,7 +79,6 @@ StatusMenu {
         Item {
             id: page
             y: 62; width: parent.width; height: parent.height - 62
-            WheelHandler { onWheel: e => menu.step(e.angleDelta.y > 0 ? -1 : 1) }
 
             Column {
                 visible: menu.view === "days"
