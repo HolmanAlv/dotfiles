@@ -21,7 +21,12 @@ PopupWindow {
     onVisibleChanged: if (!visible) closedAt = Date.now()
 
     implicitWidth: 5 * 30 + 4 * 8 + 28
-    implicitHeight: 28 + Math.max(1, Math.ceil(count / 5)) * 38 + 10
+    implicitHeight: 28 + Math.ceil((count + plasma.length) / 5) * 38 + 10
+
+    // KDE applets that are not tray items: they live in a small Plasma panel hidden under the bar and open
+    // their native popup through Plasma's "activate widget <id>" action.
+    // ponytail: applet ids from plasma-org.kde.plasma.desktop-appletsrc (panel 964); they change if that panel is rebuilt.
+    readonly property var plasma: [["bell", 965], ["clip", 966]]
     color: "transparent"
 
     CutPanel {
@@ -45,6 +50,26 @@ PopupWindow {
         Grid {
             x: 14; y: 34
             columns: 5; spacing: 8
+            Repeater {
+                model: menu.plasma
+                delegate: Rectangle {
+                    required property var modelData
+                    width: 30; height: 30
+                    color: "#1a1d27"
+                    border.width: 1
+                    border.color: ph.hovered ? Theme.red : Theme.line2
+                    HoverHandler { id: ph }
+                    Icon { anchors.centerIn: parent; name: parent.modelData[0]; size: 16; color: ph.hovered ? Theme.fg : Theme.dim }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            menu.visible = false
+                            Quickshell.execDetached(["qdbus6", "org.kde.kglobalaccel", "/component/plasmashell",
+                                "org.kde.kglobalaccel.Component.invokeShortcut", "activate widget " + parent.modelData[1]])
+                        }
+                    }
+                }
+            }
             Repeater {
                 model: SystemTray.items
                 delegate: Rectangle {

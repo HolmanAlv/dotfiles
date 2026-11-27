@@ -57,12 +57,14 @@ StatusMenu {
     PopupWindow {
         id: ctxMenu
         readonly property var d: menu.ctx ? menu.ctx.d : null
+        // [label, action(drive), closes the main popup, hidden]; the drive is passed in because closing
+        // the menu clears `d` before the action runs.
         readonly property var actions: !d ? [] : [
-            ["OPEN IN FILE MANAGER", () => menu.drives.open(d), true],
-            ["OPEN IN TERMINAL", () => menu.drives.terminal(d), true],
-            ["COPY PATH", () => menu.drives.copyPath(d), false, !d.mount],
-            [d.mount ? "UNMOUNT" : "MOUNT", () => d.mount ? menu.drives.unmount(d) : menu.drives.mount(d), false],
-            ["SAFELY REMOVE", () => menu.drives.eject(d), false]
+            ["OPEN IN FILE MANAGER", x => menu.drives.open(x), true],
+            ["OPEN IN TERMINAL", x => menu.drives.terminal(x), true],
+            ["COPY PATH", x => menu.drives.copyPath(x), false, !d.mount],
+            [d.mount ? "UNMOUNT" : "MOUNT", x => x.mount ? menu.drives.unmount(x) : menu.drives.mount(x), false],
+            ["SAFELY REMOVE", x => menu.drives.eject(x), false]
         ].filter(a => !a[3])
         visible: !!menu.ctx
         grabFocus: !Popups.noGrab
@@ -89,7 +91,7 @@ StatusMenu {
                                color: h.hovered ? Theme.red : Theme.fg; font.family: Theme.display; font.pixelSize: 11; font.letterSpacing: 1.5 }
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: { const a = parent.modelData; menu.ctx = null; a[1](); if (a[2]) menu.visible = false }
+                            onClicked: { const a = parent.modelData, d = ctxMenu.d; menu.ctx = null; a[1](d); if (a[2]) menu.visible = false }
                         }
                     }
                 }
