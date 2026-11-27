@@ -1,8 +1,8 @@
-# Quickshell on KDE Plasma: Akira launcher (later also the top bar).
+# Quickshell on KDE Plasma: Akira top bar + launcher. After plasmashell: it owns the tray watcher.
 [Unit]
 Description=Quickshell (KDE Akira)
 PartOf=graphical-session.target
-After=graphical-session.target
+After=graphical-session.target plasma-plasmashell.service
 ConditionEnvironment=XDG_CURRENT_DESKTOP=KDE
 
 [Service]
