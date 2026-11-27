@@ -16,7 +16,7 @@ configuration {
     text-color: @fg;
     border-radius: 0;
 }
-window { background-color: #ee0b0c11; border: 1px; border-color: @line2; border-radius: 0; padding: 8px; }
+window { background-color: #0b0c11; border: 1px; border-color: @line2; border-radius: 0; padding: 8px; }
 mainbox { background-color: transparent; }
 inputbar { background-color: @asphalt; border: 1px; border-color: @line2; padding: 6px 8px; spacing: 8px; }
 prompt { text-color: @red; }

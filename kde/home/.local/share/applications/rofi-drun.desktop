@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=rofi: Apps
+Name=Akira launcher
 Comment=Launcher shortcut (KDE Akira)
-Exec=rofi -show drun
+Exec=sh -c "qs -p \"$HOME/.config/quickshell-kde\" ipc call launcher toggle || rofi -show drun"
 Icon=rofi
 NoDisplay=true

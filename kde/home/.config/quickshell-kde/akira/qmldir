@@ -1,0 +1,7 @@
+module akira
+singleton Theme 1.0 Theme.qml
+CutPanel 1.0 CutPanel.qml
+Tag 1.0 Tag.qml
+Icon 1.0 Icon.qml
+Logic 1.0 logic.js
+Icons 1.0 icons.js
