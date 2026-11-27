@@ -23,6 +23,8 @@ var ICONS = {
     "wifi-1": [WIFI_DOT],
     "wifi-off": [WIFI_OUTER, WIFI_INNER, WIFI_DOT, SLASH],
     "ethernet": [{ d: "M3 3h10v7h-2v3H5v-3H3z" }, { d: "M6 6v2M8 6v2M10 6v2" }],
+    "sun": [{ d: "M5.5 5.5h5v5h-5z" }, { d: "M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.5 1.5M11.5 11.5L13 13M13 3l-1.5 1.5M4.5 11.5L3 13" }],
+    "media": [{ d: "M2 3l6.5 5L2 13z", fill: true }, { d: "M11 3v10M14 3v10" }],
     "bt": [BT],
     "bt-off": [BT, SLASH],
     "vol": [SPEAKER, { d: "M11 5.5l1.5 2.5-1.5 2.5M13 3.5l2 4.5-2 4.5" }],

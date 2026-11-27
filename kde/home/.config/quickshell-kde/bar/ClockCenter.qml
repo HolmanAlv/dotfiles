@@ -1,7 +1,5 @@
 import Quickshell
-import Quickshell.Wayland
 import QtQuick
-import QtQuick.Controls
 import "../akira"
 
 Item {
@@ -52,64 +50,8 @@ Item {
 
     MouseArea {
         anchors.fill: parent
-        onClicked: if (cal.visible) cal.visible = false; else if (Date.now() - cal.closedAt > 250) cal.visible = true
+        onClicked: Plasma.toggle(Plasma.clock)   // KDE calendar, centered under this clock
     }
 
     property var screen
-    // Grabbing xdg popup: KWin closes it on any outside click.
-    PopupWindow {
-        id: cal
-        property double closedAt: 0
-        onVisibleChanged: if (!visible) closedAt = Date.now()
-        visible: false
-        grabFocus: true
-        anchor.item: root
-        anchor.rect.x: (root.width - implicitWidth) / 2
-        anchor.rect.y: Theme.barHeight + 4
-        implicitWidth: 260
-        implicitHeight: 262
-        color: "transparent"
-
-        CutPanel {
-            anchors.fill: parent
-            brackets: "main"
-            borderColor: Qt.alpha(Theme.red, 0.4)
-            borderWidth: 1
-            Column {
-                anchors { fill: parent; margins: 18 }
-                spacing: 6
-                Text {
-                    text: root.loc.toString(clock.date, "MMMM yyyy").toUpperCase()
-                    color: Theme.dim
-                    font.family: Theme.display; font.pixelSize: 11; font.letterSpacing: 2
-                }
-                DayOfWeekRow {
-                    width: parent.width; height: 22
-                    locale: root.loc
-                    delegate: Text {
-                        required property string shortName
-                        text: shortName.toUpperCase()
-                        horizontalAlignment: Text.AlignHCenter
-                        color: Theme.dim
-                        font.family: Theme.display; font.pixelSize: 10
-                    }
-                }
-                MonthGrid {
-                    width: parent.width; height: 168
-                    month: clock.date.getMonth()
-                    year: clock.date.getFullYear()
-                    locale: root.loc
-                    delegate: Text {
-                        required property var model
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        text: model.day
-                        opacity: model.month === clock.date.getMonth() ? 1 : 0.25
-                        color: model.today ? Theme.red : Theme.fg
-                        font.family: Theme.mono; font.pixelSize: 12; font.bold: model.today
-                    }
-                }
-            }
-        }
-    }
 }

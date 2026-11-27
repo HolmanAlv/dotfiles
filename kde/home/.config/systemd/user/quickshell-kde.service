@@ -1,4 +1,5 @@
 # Quickshell on KDE Plasma: Akira top bar + launcher. After plasmashell: it owns the tray watcher.
+# The bar covers the Plasma top panel; the KWin script `tiling` keeps it above that panel.
 [Unit]
 Description=Quickshell (KDE Akira)
 PartOf=graphical-session.target

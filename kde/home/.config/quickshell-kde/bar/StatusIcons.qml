@@ -3,6 +3,7 @@ import Quickshell.Networking
 import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
+import Quickshell.Services.Mpris
 import QtQuick
 import "../akira"
 
@@ -31,9 +32,11 @@ Row {
         property string icon
         property color color: Theme.fg
         property bool off: false
+        property string ghost: ""   // full-strength outline drawn dim underneath (wifi: bars not reached)
         signal clicked
         signal wheeled(int dy)
         width: 26; height: Theme.barHeight
+        Icon { anchors.centerIn: parent; visible: cell.ghost !== ""; name: cell.ghost; size: 16; color: Theme.dim; opacity: 0.45 }
         Icon { anchors.centerIn: parent; name: cell.icon; size: 16; color: cell.off ? Theme.dim : cell.color }
         MouseArea {
             anchors.fill: parent
@@ -45,24 +48,18 @@ Row {
     Cell {
         icon: root.wired ? "ethernet" : Logic.wifiIcon(!!root.net, root.net ? root.net.signalStrength : 0)
         off: !root.wired && !root.net
-        id: wifiCell
-        onClicked: root.toggle(wifiLoader)
-        LazyLoader {
-            id: wifiLoader
-            property double closedAt: 0
-            WifiMenu { target: wifiCell; screen: root.screen; dev: root.wifiDev; onDismissed: { wifiLoader.closedAt = Date.now(); wifiLoader.active = false } }
-        }
+        ghost: !root.wired && root.net ? "wifi-3" : ""
+        onClicked: Plasma.toggle(Plasma.network)
     }
     Cell {
         icon: root.bt && root.bt.enabled ? "bt" : "bt-off"
         off: !(root.bt && root.bt.enabled)
-        id: btCell
-        onClicked: root.toggle(btLoader)
-        LazyLoader {
-            id: btLoader
-            property double closedAt: 0
-            BluetoothMenu { target: btCell; screen: root.screen; onDismissed: { btLoader.closedAt = Date.now(); btLoader.active = false } }
-        }
+        onClicked: Plasma.toggle(Plasma.bluetooth)
+    }
+    Cell {   // only while something plays or is paused
+        visible: Mpris.players.values.length > 0
+        icon: "media"
+        onClicked: Plasma.toggle(Plasma.media)
     }
     Cell {
         icon: root.sinkAudio && root.sinkAudio.muted ? "vol-mute" : "vol"
@@ -83,6 +80,10 @@ Row {
         icon: root.srcAudio && root.srcAudio.muted ? "mic-mute" : "mic"
         off: !root.srcAudio || root.srcAudio.muted
         onClicked: if (root.srcAudio) root.srcAudio.muted = !root.srcAudio.muted
+    }
+    Cell {
+        icon: "sun"
+        onClicked: Plasma.toggle(Plasma.brightness)
     }
     Cell {
         icon: Logic.profileIcon(PowerProfiles.profile)

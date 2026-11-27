@@ -75,8 +75,10 @@ Plus a phase that trims Plasma's background services and memory.
 2. **Tiling:** Hyprland-style dwindle instead of the golden spiral (user), per-window toggle Meta+T, both in the user's own KWin `tiling` script (replaces the Krohnkite spike).
 3. **Lock screen:** stock Plasma lock with Akira wallpaper and colors (the user rarely sees it). No custom lockscreen QML.
 4. **Alt+Tab:** native Thumbnail Grid with Akira colors.
-5. **Notification bell:** removed from the bar. Plasma's Notifications applet goes at the bottom of the dock panel: Plasma only shows notification popups while that applet exists in some panel, and it carries the history. Popups show top right (`plasmanotifyrc [Notifications] PopupPosition=TopRight`, user 2026-11-26), below the Quickshell bar.
+5. **Notification bell:** removed from the bar. Plasma's Notifications applet stays in the system tray of the Plasma top panel hidden under the bar (see below): Plasma only shows notification popups while that applet exists in some panel, and it carries the history. Popups show top right (`plasmanotifyrc [Notifications] PopupPosition=TopRight`, user 2026-11-26), below the Quickshell bar.
 6. **Third Sunshine screen** goes back to software x264 on Plasma (NVENC only worked with Hyprland's wlr capture) and the KWin Discord 320x240 share bug returns: accepted as a loss.
+
+**Plasma top panel under the bar (user 2026-11-26: KDE popups for Wi-Fi, Bluetooth, media, brightness and the calendar):** panel 924 moved to the top, 34 px = bar height, always visible (it reserves the space; the bar uses ExclusionMode.Ignore). It keeps the system tray (so the Notifications applet and popups live there, not in the dock) and the Neon Clock centered between two Plasma panel spacers. Bar icons toggle those applets with kglobalaccel `invokeShortcut "activate widget <id>"` (hidden keys Meta+Ctrl+Alt+Shift+F5..F9). Both are in KWin's Above layer; the `tiling` KWin script raises the bar whenever a dock window maps (login, plasmashell restart). The task manager moved to the right dock (panel 950). Desktops: one row (Rows=1), Meta+Ctrl+Up/Down = previous/next.
 
 ## Left to the builder
 - Exact KWin D-Bus/protocol used for virtual desktops in Quickshell.

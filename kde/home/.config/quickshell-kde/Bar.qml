@@ -8,6 +8,9 @@ PanelWindow {
     id: bar
     anchors { top: true; left: true; right: true }
     implicitHeight: Theme.barHeight
+    // Covers the Plasma top panel (same height), which reserves the space and hosts the KDE applet popups.
+    // The KWin script `tiling` raises it again whenever a Plasma panel maps later.
+    exclusionMode: ExclusionMode.Ignore
     color: "transparent"
 
     Sensors { id: sensors }
@@ -16,13 +19,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Qt.alpha(Theme.poster, 0.95) }
-            GradientStop { position: 0.30; color: "#1a0506" }
-            GradientStop { position: 0.42; color: Theme.panelAlpha }
-            GradientStop { position: 1; color: Theme.panelAlpha }
-        }
+        color: Theme.panel
         Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 2; color: Theme.red }
     }
 
@@ -58,11 +55,12 @@ PanelWindow {
             lvl: Logic.level(sensors.mem.ratio * 100, 75, 90)
             tip: "RAM  " + sensors.mem.usedGiB.toFixed(1) + " / " + sensors.mem.totalGiB.toFixed(1) + " G"
         }
-        SensorItem {
-            icon: "gpu"
-            valueText: sensors.gpu ? sensors.gpu.temp + "°" : "--"
-            lvl: sensors.gpu ? Logic.level(sensors.gpu.temp, 80, 90) : "normal"
-            tip: sensors.gpu ? "VRAM  " + sensors.gpu.vramUsedMiB + " / " + sensors.gpu.vramTotalMiB + " MiB" : "GPU  n/a"
+        SensorItem {   // NVIDIA VRAM in use
+            readonly property real vr: sensors.gpu ? sensors.gpu.vramUsedMiB / sensors.gpu.vramTotalMiB : 0
+            icon: "gpu"; ratio: vr
+            valueText: sensors.gpu ? (sensors.gpu.vramUsedMiB / 1024).toFixed(1) + "G" : "--"
+            lvl: Logic.level(vr * 100, 75, 90)
+            tip: sensors.gpu ? "VRAM  " + sensors.gpu.vramUsedMiB + " / " + sensors.gpu.vramTotalMiB + " MiB  ·  " + sensors.gpu.temp + "°" : "GPU  n/a"
         }
         Divider {}
         StatusIcons { screen: bar.screen }
