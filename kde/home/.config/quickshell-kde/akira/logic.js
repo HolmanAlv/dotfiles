@@ -139,3 +139,42 @@ function mruOrder(addresses, focusHistory) {
 function nextIndex(i, n, step) {
     return n > 0 ? ((i + step) % n + n) % n : -1;
 }
+
+// `lsblk -J -l -b -o PATH,LABEL,SIZE,FSUSED,MOUNTPOINT,HOTPLUG,RM,TYPE,PKNAME,FSTYPE,MODEL` -> removable
+// filesystems (USB sticks, SD cards, external disks), like KDE's Disks & Devices.
+function removableDrives(json) {
+    var all;
+    try { all = JSON.parse(json).blockdevices || []; } catch (e) { return []; }
+    var byPath = {};
+    all.forEach(function (d) { byPath[d.path] = d; });
+    return all.filter(function (d) {
+        return (d.hotplug || d.rm) && d.fstype && d.fstype !== "swap" && (d.type === "part" || d.type === "disk");
+    }).map(function (d) {
+        var disk = d.pkname ? "/dev/" + d.pkname : d.path, parent = byPath[disk] || {};
+        return { path: d.path, disk: disk, label: d.label || parent.model || d.model || d.path.split("/").pop(),
+                 size: d.size || 0, used: d.fsused || 0, mount: d.mountpoint || "" };
+    }).sort(function (a, b) { return a.path < b.path ? -1 : 1; });
+}
+
+function fmtBytes(n) {
+    var u = ["B", "K", "M", "G", "T"], i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return (i > 0 && n < 100 ? n.toFixed(1) : Math.round(n)) + u[i];
+}
+
+function fmtDuration(sec) {
+    if (!(sec > 0)) return "";
+    var h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+    return h > 0 ? h + "h " + (m < 10 ? "0" : "") + m + "m" : m + "m";
+}
+
+// month is 0-11
+function monthShift(year, month, delta) {
+    var t = year * 12 + month + delta;
+    return { year: Math.floor(t / 12), month: ((t % 12) + 12) % 12 };
+}
+
+// UPowerDeviceState index -> label
+function batteryText(state) {
+    return ["UNKNOWN", "CHARGING", "DISCHARGING", "EMPTY", "FULLY CHARGED", "PLUGGED IN, NOT CHARGING", "DISCHARGING"][state] || "UNKNOWN";
+}

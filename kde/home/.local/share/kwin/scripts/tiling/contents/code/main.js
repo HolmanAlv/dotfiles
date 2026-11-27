@@ -309,12 +309,8 @@ function main() {
     }
 
     workspace.windowList().forEach(watch);
-    // The Quickshell bar covers the Plasma top panel in the same layer: a panel mapped later (login,
-    // plasmashell restart) would end up above it, so the bar is raised again.
-    const barOnTop = () => workspace.stackingOrder.filter(o => o.resourceClass === "quickshell").forEach(o => workspace.raiseWindow(o));
     workspace.windowAdded.connect(w => {
         watch(w);
-        if (w.dock) barOnTop();
         queue();
     });
     workspace.windowRemoved.connect(w => {

@@ -50,8 +50,10 @@ Item {
 
     MouseArea {
         anchors.fill: parent
-        onClicked: Plasma.toggle(Plasma.clock)   // KDE calendar, centered under this clock
+        onClicked: cal.toggle()
     }
+    function toggleCalendar() { cal.toggle() }
+    PopupLoader { id: cal; CalendarMenu { target: root; loc: root.loc; today: clock.date; onDismissed: cal.close() } }
 
     property var screen
 }

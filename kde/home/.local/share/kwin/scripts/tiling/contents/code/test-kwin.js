@@ -85,9 +85,4 @@ assert.strictEqual(workspace.activeWindow, B);
 act(C); press("Tiling: window"); act(A); press("Tiling: window");   // nothing tiled
 act(B); hover(100, 300);
 assert.strictEqual(workspace.activeWindow, B);        // floating windows still need a click
-// A Plasma panel mapped after the Quickshell bar goes back under it
-const bar = Object.assign(mk(0), {normalWindow: false, resourceClass: "quickshell"}), panel = Object.assign(mk(0), {normalWindow: false, dock: true});
-wins.push(bar); workspace.windowAdded.fire(bar);
-wins.push(panel); workspace.windowAdded.fire(panel); flush();
-assert.strictEqual(wins[wins.length - 1], bar);
 console.log("ok");

@@ -4,6 +4,7 @@ import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Services.Mpris
+import Quickshell.Io
 import QtQuick
 import "../akira"
 
@@ -22,11 +23,14 @@ Row {
     readonly property var sinkAudio: sink && sink.audio
     readonly property var srcAudio: source && source.audio
 
-    // Menus exist only while open. The 250 ms guard stops the click that closed the grab from reopening it.
-    // Clicks on the bar do not dismiss the popup (same client), so a second click on the icon closes it.
-    function toggle(l) {
-        if (l.active) l.active = false
-        else if (Date.now() - l.closedAt > 250) l.active = true
+    readonly property var bat: UPower.displayDevice
+    Drives { id: drives }
+
+    // Open/close a popup by name (Bar's IpcHandler: `qs -p ~/.config/quickshell-kde ipc call bar popup wifi`).
+    function popup(name) {
+        const l = { wifi: wifiPop, bluetooth: btPop, brightness: sunPop, media: mediaPop, audio: audioPop,
+                    devices: drivesPop, battery: batPop }[name]
+        if (l) l.toggle()
     }
 
     component Cell: Item {
@@ -50,36 +54,47 @@ Row {
     }
 
     Cell {
+        id: wifiCell
         readonly property var st: Logic.netIcon({ wired: !!root.wired, wifiOn: Networking.wifiEnabled, connected: !!root.net,
             strength: root.net ? root.net.signalStrength : 0,
             limited: Networking.connectivity !== NetworkConnectivity.Full && Networking.connectivity !== NetworkConnectivity.Unknown })
         icon: st.icon; ghost: st.ghost; badge: st.alert ? "alert" : ""; off: st.off
-        onClicked: Plasma.toggle(Plasma.network)
+        onClicked: wifiPop.toggle()
+        PopupLoader { id: wifiPop; WifiMenu { target: wifiCell; dev: root.wifiDev; onDismissed: wifiPop.close() } }
     }
     Cell {
+        id: btCell
         icon: root.bt && root.bt.enabled ? "bt" : "bt-off"
         off: !(root.bt && root.bt.enabled)
-        onClicked: Plasma.toggle(Plasma.bluetooth)
+        onClicked: btPop.toggle()
+        PopupLoader { id: btPop; BluetoothMenu { target: btCell; onDismissed: btPop.close() } }
     }
     Cell {
+        id: sunCell
         icon: "sun"
-        onClicked: Plasma.toggle(Plasma.brightness)
+        onClicked: sunPop.toggle()
+        PopupLoader { id: sunPop; BrightnessMenu { target: sunCell; inhibitor: nightLightOff; onDismissed: sunPop.close() } }
+        // Holds a KWin Night Light inhibit while running ("SUSPEND"); outlives the popup.
+        Process {
+            id: nightLightOff
+            command: ["python3", "-c", "import gi\nfrom gi.repository import Gio, GLib\n"
+                + "Gio.bus_get_sync(Gio.BusType.SESSION).call_sync('org.kde.KWin', '/org/kde/KWin/NightLight', "
+                + "'org.kde.KWin.NightLight', 'inhibit', None, None, 0, -1, None)\nGLib.MainLoop().run()"]
+        }
     }
     Cell {   // only while something plays or is paused
+        id: mediaCell
         visible: Mpris.players.values.length > 0
         icon: "media"
-        onClicked: Plasma.toggle(Plasma.media)
+        onClicked: mediaPop.toggle()
+        PopupLoader { id: mediaPop; MediaMenu { target: mediaCell; onDismissed: mediaPop.close() } }
     }
     Cell {
+        id: audioCell
         icon: root.sinkAudio && root.sinkAudio.muted ? "vol-mute" : "vol"
         off: !root.sinkAudio || root.sinkAudio.muted
-        id: audioCell
-        onClicked: root.toggle(audioLoader)
-        LazyLoader {
-            id: audioLoader
-            property double closedAt: 0
-            AudioMenu { target: audioCell; screen: root.screen; onDismissed: { audioLoader.closedAt = Date.now(); audioLoader.active = false } }
-        }
+        onClicked: audioPop.toggle()
+        PopupLoader { id: audioPop; AudioMenu { target: audioCell; onDismissed: audioPop.close() } }
         onWheeled: dy => {
             const a = root.sinkAudio
             if (a) a.volume = Math.max(0, Math.min(1, a.volume + (dy > 0 ? 0.05 : -0.05)))
@@ -89,6 +104,35 @@ Row {
         icon: root.srcAudio && root.srcAudio.muted ? "mic-mute" : "mic"
         off: !root.srcAudio || root.srcAudio.muted
         onClicked: if (root.srcAudio) root.srcAudio.muted = !root.srcAudio.muted
+    }
+    Cell {   // only while a removable drive is plugged in, like KDE's Disks & Devices
+        id: drivesCell
+        visible: drives.list.length > 0
+        icon: "drive"
+        onClicked: drivesPop.toggle()
+        PopupLoader { id: drivesPop; DevicesMenu { target: drivesCell; drives: drives; onDismissed: drivesPop.close() } }
+    }
+    Item {   // battery: level fill, bolt while charging, percentage while on battery
+        id: batCell
+        visible: root.bat.isLaptopBattery
+        readonly property real pct: root.bat.percentage
+        readonly property bool low: UPower.onBattery && pct <= 0.15
+        width: batRow.width + 10; height: Theme.barHeight
+        Row {
+            id: batRow
+            anchors.centerIn: parent; spacing: 5
+            Item {
+                width: 18; height: 10; anchors.verticalCenter: parent.verticalCenter
+                Rectangle { width: 16; height: 10; color: "transparent"; border { width: 1.5; color: batCell.low ? Theme.red : Theme.fg } }
+                Rectangle { x: 16; y: 3; width: 2; height: 4; color: batCell.low ? Theme.red : Theme.fg }
+                Rectangle { x: 3; y: 3; height: 4; width: 10 * batCell.pct; color: batCell.low ? Theme.red : Theme.fg }
+                Icon { visible: root.bat.state === UPowerDeviceState.Charging; anchors.centerIn: parent; name: "perf"; size: 12; color: Theme.red }
+            }
+            Text { visible: UPower.onBattery; anchors.verticalCenter: parent.verticalCenter; text: Math.round(batCell.pct * 100) + "%"
+                   color: batCell.low ? Theme.red : Theme.fg; font.family: Theme.mono; font.pixelSize: 11 }
+        }
+        MouseArea { anchors.fill: parent; onClicked: batPop.toggle() }
+        PopupLoader { id: batPop; BatteryMenu { target: batCell; onDismissed: batPop.close() } }
     }
     Cell {
         icon: Logic.profileIcon(PowerProfiles.profile)

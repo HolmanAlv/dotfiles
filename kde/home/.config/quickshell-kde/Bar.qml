@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.SystemTray
 import Quickshell.Wayland
 import QtQuick
@@ -9,9 +10,6 @@ PanelWindow {
     id: bar
     anchors { top: true; left: true; right: true }
     implicitHeight: Theme.barHeight
-    // Covers the Plasma top panel (same height), which reserves the space and hosts the KDE applet popups.
-    // The KWin script `tiling` raises it again whenever a Plasma panel maps later.
-    exclusionMode: ExclusionMode.Ignore
     // "dock" makes KWin treat it like the Plasma panel; the desktop slide paints docks on top, so the
     // panel no longer flashes over the bar while switching desktops.
     WlrLayershell.namespace: "dock"
@@ -67,7 +65,7 @@ PanelWindow {
             tip: sensors.gpu ? "VRAM  " + sensors.gpu.vramUsedMiB + " / " + sensors.gpu.vramTotalMiB + " MiB  ·  " + sensors.gpu.temp + "°" : "GPU  n/a"
         }
         Divider {}
-        StatusIcons { screen: bar.screen }
+        StatusIcons { id: status; screen: bar.screen }
         Divider {}
         Item {
             id: chev
@@ -81,6 +79,11 @@ PanelWindow {
             }
             MouseArea { anchors.fill: parent; onClicked: tray.toggle() }
         }
+    }
+    // `qs -p ~/.config/quickshell-kde ipc call bar popup <wifi|bluetooth|brightness|media|audio|devices|battery|calendar>`
+    IpcHandler {
+        target: "bar"
+        function popup(name: string): void { Popups.noGrab = true; if (name === "calendar") clock.toggleCalendar(); else status.popup(name) }
     }
     TrayMenu {
         id: tray

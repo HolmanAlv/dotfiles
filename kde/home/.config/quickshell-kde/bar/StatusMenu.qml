@@ -15,9 +15,9 @@ PopupWindow {
     signal dismissed
     visible: false
     onVisibleChanged: if (!visible) dismissed()
-    Component.onCompleted: visible = true
+    // Opened from IPC there is no input serial for a grab: those popups show without one.
+    Component.onCompleted: { grabFocus = !Popups.noGrab; visible = true }
 
-    grabFocus: true
     anchor.item: target
     anchor.rect.x: (target.width - implicitWidth) / 2
     anchor.rect.y: Theme.barHeight + 4
@@ -29,6 +29,7 @@ PopupWindow {
         id: panel
         anchors.fill: parent
         brackets: "main"
+        fillColor: "#0b0c11"   // opaque: KWin has no blur behind it
         tab: menu.tab
         tabRight: menu.tabRight
     }
