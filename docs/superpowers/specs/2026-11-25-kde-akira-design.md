@@ -75,7 +75,7 @@ Plus a phase that trims Plasma's background services and memory.
 2. **Tiling:** Hyprland-style dwindle instead of the golden spiral (user), per-window toggle Meta+T, both in the user's own KWin `tiling` script (replaces the Krohnkite spike).
 3. **Lock screen:** stock Plasma lock with Akira wallpaper and colors (the user rarely sees it). No custom lockscreen QML.
 4. **Alt+Tab:** native Thumbnail Grid with Akira colors.
-5. **Notification bell:** removed from the bar. Plasma's Notifications applet goes at the bottom of the dock panel: Plasma only shows notification popups while that applet exists in some panel, and it carries the history.
+5. **Notification bell:** removed from the bar. Plasma's Notifications applet goes at the bottom of the dock panel: Plasma only shows notification popups while that applet exists in some panel, and it carries the history. Popups show top right (`plasmanotifyrc [Notifications] PopupPosition=TopRight`, user 2026-11-26), below the Quickshell bar.
 6. **Third Sunshine screen** goes back to software x264 on Plasma (NVENC only worked with Hyprland's wlr capture) and the KWin Discord 320x240 share bug returns: accepted as a loss.
 
 ## Left to the builder
