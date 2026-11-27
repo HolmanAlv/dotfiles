@@ -14,7 +14,7 @@ Rectangle {
     readonly property color amber: "#f0a040"
     readonly property string display: "Chakra Petch"
     readonly property string jp: "Noto Sans CJK JP"
-    readonly property real u: width / 100          // 1 "cqw", as in the mockup
+    readonly property real u: width / 100 * 0.75   // 1 "cqw" of the mockup, at 75 %: full size felt too big on the 27" monitor (2026-11-27)
     readonly property real kSize: Math.max(10, 1.05 * u)
 
     property alias pwField: pwInput               // used by tests/sddm-preview
