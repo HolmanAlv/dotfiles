@@ -16,7 +16,7 @@ formfactor=0
 immutability=1
 lastScreen=0
 location=0
-plugin=org.kde.plasma.folder
+plugin=org.kde.desktopcontainment
 wallpaperplugin=org.kde.image
 
 [Containments][923][ConfigDialog]
@@ -67,7 +67,7 @@ formfactor=0
 immutability=1
 lastScreen=1
 location=0
-plugin=org.kde.plasma.folder
+plugin=org.kde.desktopcontainment
 wallpaperplugin=org.kde.image
 
 [Containments][957][Wallpaper][org.kde.image][General]
@@ -81,7 +81,7 @@ formfactor=0
 immutability=1
 lastScreen=2
 location=0
-plugin=org.kde.plasma.folder
+plugin=org.kde.desktopcontainment
 wallpaperplugin=org.kde.image
 
 [Containments][958][Wallpaper][org.kde.image][General]
@@ -122,5 +122,5 @@ global=Meta+Ctrl+Alt+Shift+F6
 AppletOrder=965;966
 
 [ScreenMapping]
-itemsOnDisabledScreens=
-screenMapping=desktop:/nitrocachy-programs.md,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/kde-akira-migration.md.bak-20261126,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/hyprland-migration.md.bak-20261125,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/shutdown-timer.sh,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/portfolio-linkedin-plan.md,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/Horario Holman 2026-2.xlsx,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/Games,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/Daily Scheduler Holman.xlsx,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/kde-akira-migration.md,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/screen-off.sh,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/General,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/parametros portafolio.txt,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/hyprland-migration.md,0,f966949e-a51f-4422-b4e1-2ca06c19f013
+itemsOnDisabledScreens=0,f966949e-a51f-4422-b4e1-2ca06c19f013,13,desktop:/hyprland-migration.md,desktop:/portfolio-linkedin-plan.md,desktop:/nitrocachy-programs.md,desktop:/shutdown-timer.sh,desktop:/parametros portafolio.txt,desktop:/screen-off.sh,desktop:/kde-akira-migration.md.bak-20261126,desktop:/Horario Holman 2026-2.xlsx,desktop:/Daily Scheduler Holman.xlsx,desktop:/kde-akira-migration.md,desktop:/Games,desktop:/hyprland-migration.md.bak-20261125,desktop:/General
+screenMapping=desktop:/kde-akira-migration.md,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/portfolio-linkedin-plan.md,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/hyprland-migration.md,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/shutdown-timer.sh,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/hyprland-migration.md.bak-20261125,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/nitrocachy-programs.md,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/Daily Scheduler Holman.xlsx,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/Horario Holman 2026-2.xlsx,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/Games,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/parametros portafolio.txt,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/kde-akira-migration.md.bak-20261126,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/screen-off.sh,0,f966949e-a51f-4422-b4e1-2ca06c19f013,desktop:/General,0,f966949e-a51f-4422-b4e1-2ca06c19f013
