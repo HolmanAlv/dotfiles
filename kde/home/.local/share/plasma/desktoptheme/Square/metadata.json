@@ -9,7 +9,7 @@
     "Id": "Square",
     "License": "MIT",
     "Name": "Square",
-    "Description": "Straight corners, the color scheme's colors, no blur",
+    "Description": "Akira chamfered corners, the color scheme's colors, no blur",
     "Version": "1"
   },
   "X-Plasma-API": "5.0"

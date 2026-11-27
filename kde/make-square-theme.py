@@ -23,27 +23,60 @@ def rect(x, y, w, h, color, opacity, extra=''):
             f'style="fill:currentColor;fill-opacity:{opacity}"/>')
 
 
-def frame(prefix, top, fill=None, line=None, sides='tlrb', width=1, margin=2, tb=None):
-    """One frame at height `top`. fill and line are (color, opacity); margin is the hint for all sides, tb for top and bottom."""
+def cut_tile(x, y, t, corner, fill, line, width):
+    """A corner tile cut on the diagonal (Akira chamfer of size t): 'tr' keeps the lower-left half, 'bl' the upper-right.
+    Only filled polygons inside the tile: a stroked path would grow the element's bounds and KSvg would rescale it."""
+    d = round(width * 1.42, 2)  # the diagonal band's height for a `width` px line
+    if corner == 'tr':
+        kept = f'{x},{y} {x + t},{y + t} {x},{y + t}'
+        band = f'{x},{y} {x + t},{y + t} {x + t - d},{y + t} {x},{y + d}'
+    else:
+        kept = f'{x},{y} {x + t},{y} {x + t},{y + t}'
+        band = f'{x},{y} {x + d},{y} {x + t},{y + t - d} {x + t},{y + t}'
+    col, op = fill or (BG, 0)
+    out = f'<polygon points="{kept}" class="ColorScheme-{col}" style="fill:currentColor;fill-opacity:{op}"/>'
+    if line:
+        out += f'<polygon points="{band}" class="ColorScheme-{line[0]}" style="fill:currentColor;fill-opacity:{line[1]}"/>'
+    return out
+
+
+def mark(x, y, t, corner):
+    """Red 9x9 L-mark, 2 px, inset 4 px into a square corner tile (as on the bar's popups)."""
+    mx, my = (x + 4, y + 4) if corner == 'tl' else (x + t - 13, y + t - 13)
+    h = (mx, my) if corner == 'tl' else (mx, my + 7)
+    v = (mx, my) if corner == 'tl' else (mx + 7, my)
+    return rect(*h, 9, 2, ACCENT, 1) + rect(*v, 2, 9, ACCENT, 1)
+
+
+def frame(prefix, top, fill=None, line=None, sides='tlrb', width=1, margin=2, tb=None, cut=0, marks=False):
+    """One frame at height `top`. fill and line are (color, opacity); margin is the hint for all sides, tb for top and bottom.
+    cut > 0: Akira chamfer of that size on the top-right and bottom-left corners (tiles grow to it); marks: red L-marks
+    in the other two corners (needs cut >= 13)."""
     tb = margin if tb is None else tb
+    t = cut or TILE
     p = f'{prefix}-' if prefix else ''
     out = []
     names = ['topleft', 'top', 'topright', 'left', 'center', 'right', 'bottomleft', 'bottom', 'bottomright']
     for n, name in enumerate(names):
         col, row = n % 3, n // 3
-        x, y = col * (TILE + 2), top + row * (TILE + 2)
-        parts = [rect(x, y, TILE, TILE, *(fill or (BG, 0)))]
+        x, y = col * (t + 2), top + row * (t + 2)
+        if cut and name in ('topright', 'bottomleft'):
+            out.append(f'<g id="{p}{name}">{cut_tile(x, y, t, {'topright': 'tr', 'bottomleft': 'bl'}[name], fill, line, width)}</g>')
+            continue
+        parts = [rect(x, y, t, t, *(fill or (BG, 0)))]
         if line:
             if 't' in sides and row == 0:
-                parts.append(rect(x, y, TILE, width, *line))
+                parts.append(rect(x, y, t, width, *line))
             if 'b' in sides and row == 2:
-                parts.append(rect(x, y + TILE - width, TILE, width, *line))
+                parts.append(rect(x, y + t - width, t, width, *line))
             if 'l' in sides and col == 0:
-                parts.append(rect(x, y, width, TILE, *line))
+                parts.append(rect(x, y, width, t, *line))
             if 'r' in sides and col == 2:
-                parts.append(rect(x + TILE - width, y, width, TILE, *line))
+                parts.append(rect(x + t - width, y, width, t, *line))
+        if marks and name in ('topleft', 'bottomright'):
+            parts.append(mark(x, y, t, 'tl' if name == 'topleft' else 'br'))
         out.append(f'<g id="{p}{name}">{"".join(parts)}</g>')
-    x = 3 * (TILE + 2)
+    x = 3 * (t + 2)
     for side, size in (('top', (1, tb)), ('bottom', (1, tb)), ('left', (margin, 1)), ('right', (margin, 1))):
         out.append(f'<rect id="{p}hint-{side}-margin" x="{x}" y="{top}" width="{size[0]}" height="{size[1]}" fill="none"/>')
     return out
@@ -54,10 +87,10 @@ def write(path, frames):
     body, top = [], 0
     for args in frames:
         body += frame(args[0], top, **args[1])
-        top += 3 * (TILE + 2) + 2
+        top += 3 * ((args[1].get('cut') or TILE) + 2) + 2
     f = OUT / f'{path}.svg'
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="{top}" viewBox="0 0 40 {top}">{STYLE}\n'
+    f.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="60" height="{top}" viewBox="0 0 60 {top}">{STYLE}\n'
                  + '\n'.join(body) + '\n</svg>\n')
 
 
@@ -77,14 +110,16 @@ FRAMES = {
     # A margin this big makes Plasma pad the bar so that what is in it is exactly 22 px high, like the tray: the panel's
     # getMargins clamps it to that. Plain frames are for the bar's ends, thick for its middle. Only top and bottom, so the
     # vertical dock keeps its icons' size.
-    'widgets/panel-background': [('', dict(fill=(BG, 0.6), line=(TEXT, 0.1), tb=30)), ('thick', dict(tb=30))],
-    'solid/widgets/panel-background': [('', dict(fill=(BG, 1), line=(TEXT, 0.1), tb=30)), ('thick', dict(tb=30))],
-    'dialogs/background': [('', dict(fill=(BG, 1), line=(TEXT, 0.18), margin=4))],
-    'solid/dialogs/background': [('', dict(fill=(BG, 1), line=(TEXT, 0.18), margin=4))],
-    'widgets/tooltip': [('', dict(fill=(BG, 1), line=(TEXT, 0.18), margin=4))],
-    'solid/widgets/tooltip': [('', dict(fill=(BG, 1), line=(TEXT, 0.18), margin=4))],
-    'widgets/background': [('', dict(fill=(BG, 0.85), line=(TEXT, 0.12), margin=8))],
-    'widgets/translucentbackground': [('', dict(fill=(BG, 0.6), line=(TEXT, 0.12), margin=8))],
+    # Akira chamfers (2026-11-27): popups, dock and widget backgrounds cut top-right and bottom-left with red L-marks in
+    # the other corners, like the bar's popups; tooltips get a small cut and no marks.
+    'widgets/panel-background': [('', dict(fill=(BG, 0.6), line=(TEXT, 0.1), tb=30, cut=13)), ('thick', dict(tb=30))],
+    'solid/widgets/panel-background': [('', dict(fill=(BG, 1), line=(TEXT, 0.1), tb=30, cut=13)), ('thick', dict(tb=30))],
+    'dialogs/background': [('', dict(fill=(BG, 1), line=(TEXT, 0.18), margin=4, cut=13, marks=True))],
+    'solid/dialogs/background': [('', dict(fill=(BG, 1), line=(TEXT, 0.18), margin=4, cut=13, marks=True))],
+    'widgets/tooltip': [('', dict(fill=(BG, 1), line=(TEXT, 0.18), margin=4, cut=7))],
+    'solid/widgets/tooltip': [('', dict(fill=(BG, 1), line=(TEXT, 0.18), margin=4, cut=7))],
+    'widgets/background': [('', dict(fill=(BG, 0.85), line=(TEXT, 0.12), margin=8, cut=13, marks=True))],
+    'widgets/translucentbackground': [('', dict(fill=(BG, 0.6), line=(TEXT, 0.12), margin=8, cut=13, marks=True))],
     'widgets/tasks': list(tasks()),
     'widgets/viewitem': [
         ('normal', dict(margin=4)),
@@ -139,7 +174,7 @@ if __name__ == '__main__':
         write(path, frames)
     (OUT / 'metadata.json').write_text(json.dumps({
         'KPlugin': {'Authors': [{'Name': 'Holman Alvarado'}], 'Category': 'Plasma Theme', 'Id': 'Square', 'License': 'MIT',
-                    'Name': 'Square', 'Description': 'Straight corners, the color scheme\'s colors, no blur', 'Version': '1'},
+                    'Name': 'Square', 'Description': 'Akira chamfered corners, the color scheme\'s colors, no blur', 'Version': '1'},
         'X-Plasma-API': '5.0'}, indent=2) + '\n')
     (OUT / 'plasmarc').write_text('[BlurBehindEffect]\nenabled=false\n\n[ContrastEffect]\nenabled=false\n\n'
                                   '[AdaptiveTransparency]\nenabled=true\n')
