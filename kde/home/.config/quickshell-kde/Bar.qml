@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Services.SystemTray
+import Quickshell.Wayland
 import QtQuick
 import "akira"
 import "bar"
@@ -11,6 +12,9 @@ PanelWindow {
     // Covers the Plasma top panel (same height), which reserves the space and hosts the KDE applet popups.
     // The KWin script `tiling` raises it again whenever a Plasma panel maps later.
     exclusionMode: ExclusionMode.Ignore
+    // "dock" makes KWin treat it like the Plasma panel; the desktop slide paints docks on top, so the
+    // panel no longer flashes over the bar while switching desktops.
+    WlrLayershell.namespace: "dock"
     color: "transparent"
 
     Sensors { id: sensors }

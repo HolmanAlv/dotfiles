@@ -23,8 +23,10 @@ Row {
     readonly property var srcAudio: source && source.audio
 
     // Menus exist only while open. The 250 ms guard stops the click that closed the grab from reopening it.
+    // Clicks on the bar do not dismiss the popup (same client), so a second click on the icon closes it.
     function toggle(l) {
-        if (!l.active && Date.now() - l.closedAt > 250) l.active = true
+        if (l.active) l.active = false
+        else if (Date.now() - l.closedAt > 250) l.active = true
     }
 
     component Cell: Item {
@@ -33,11 +35,13 @@ Row {
         property color color: Theme.fg
         property bool off: false
         property string ghost: ""   // full-strength outline drawn dim underneath (wifi: bars not reached)
+        property string badge: ""   // small mark drawn over the icon (wifi: no full internet)
         signal clicked
         signal wheeled(int dy)
         width: 26; height: Theme.barHeight
         Icon { anchors.centerIn: parent; visible: cell.ghost !== ""; name: cell.ghost; size: 16; color: Theme.dim; opacity: 0.45 }
         Icon { anchors.centerIn: parent; name: cell.icon; size: 16; color: cell.off ? Theme.dim : cell.color }
+        Icon { anchors.centerIn: parent; visible: cell.badge !== ""; name: cell.badge; size: 16; color: cell.color }
         MouseArea {
             anchors.fill: parent
             onClicked: cell.clicked()
@@ -46,15 +50,20 @@ Row {
     }
 
     Cell {
-        icon: root.wired ? "ethernet" : Logic.wifiIcon(!!root.net, root.net ? root.net.signalStrength : 0)
-        off: !root.wired && !root.net
-        ghost: !root.wired && root.net ? "wifi-3" : ""
+        readonly property var st: Logic.netIcon({ wired: !!root.wired, wifiOn: Networking.wifiEnabled, connected: !!root.net,
+            strength: root.net ? root.net.signalStrength : 0,
+            limited: Networking.connectivity !== NetworkConnectivity.Full && Networking.connectivity !== NetworkConnectivity.Unknown })
+        icon: st.icon; ghost: st.ghost; badge: st.alert ? "alert" : ""; off: st.off
         onClicked: Plasma.toggle(Plasma.network)
     }
     Cell {
         icon: root.bt && root.bt.enabled ? "bt" : "bt-off"
         off: !(root.bt && root.bt.enabled)
         onClicked: Plasma.toggle(Plasma.bluetooth)
+    }
+    Cell {
+        icon: "sun"
+        onClicked: Plasma.toggle(Plasma.brightness)
     }
     Cell {   // only while something plays or is paused
         visible: Mpris.players.values.length > 0
@@ -82,13 +91,7 @@ Row {
         onClicked: if (root.srcAudio) root.srcAudio.muted = !root.srcAudio.muted
     }
     Cell {
-        icon: "sun"
-        onClicked: Plasma.toggle(Plasma.brightness)
-    }
-    Cell {
         icon: Logic.profileIcon(PowerProfiles.profile)
-        color: PowerProfiles.profile === PowerProfile.PowerSaver ? Theme.teal
-             : PowerProfiles.profile === PowerProfile.Performance ? Theme.red : Theme.fg
         // click cycles saver -> balanced -> performance (same as Super+B)
         onClicked: PowerProfiles.profile = (PowerProfiles.profile + 1) % (PowerProfiles.hasPerformanceProfile ? 3 : 2)
     }

@@ -71,6 +71,15 @@ function wifiIcon(connected, strength) {
     return strength < 1 / 3 ? "wifi-1" : strength < 2 / 3 ? "wifi-2" : "wifi-3";
 }
 
+// Bar network cell: radio off (slash), on but not connected (dim outline), connected (signal bars over the
+// dim outline), connected without full internet (alert mark). s = {wired, wifiOn, connected, strength, limited}
+function netIcon(s) {
+    if (s.wired) return { icon: "ethernet", ghost: "", alert: !!s.limited, off: false };
+    if (!s.wifiOn) return { icon: "wifi-off", ghost: "", alert: false, off: true };
+    if (!s.connected) return { icon: "", ghost: "wifi-3", alert: false, off: true };
+    return { icon: wifiIcon(true, s.strength), ghost: "wifi-3", alert: !!s.limited, off: false };
+}
+
 function profileIcon(profile) {
     return ["saver", "balanced", "perf"][profile] || "balanced";
 }
