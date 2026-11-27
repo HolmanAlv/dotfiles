@@ -29,6 +29,10 @@ QtObject {
     function open(d) {
         run('udisksctl mount -b "$1" >/dev/null 2>&1; xdg-open "$(lsblk -no MOUNTPOINT "$1")"', d.path)
     }
+    function terminal(d) {
+        run('udisksctl mount -b "$1" >/dev/null 2>&1; kitty --directory "$(lsblk -no MOUNTPOINT "$1")"', d.path)
+    }
+    function copyPath(d) { if (d.mount) Quickshell.execDetached(["wl-copy", d.mount]) }
     function mount(d) { run('udisksctl mount -b "$1"', d.path) }
     function unmount(d) { run('udisksctl unmount -b "$1"', d.path) }
     // Unmount every mounted filesystem of the disk, then power it off (KDE's "Safely remove").

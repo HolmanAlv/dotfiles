@@ -95,6 +95,7 @@ StatusMenu {
                     on: !!menu.nl.inhibited
                     onClicked: {
                         const wantPause = !menu.nl.inhibited
+                        menu.nl = Object.assign({}, menu.nl, { inhibited: wantPause })   // instant feedback; KWin's read confirms
                         menu.inhibitor.running = false
                         if (wantPause) Qt.callLater(() => menu.inhibitor.running = true)
                     }

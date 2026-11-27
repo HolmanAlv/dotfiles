@@ -2,48 +2,96 @@ import Quickshell
 import QtQuick
 import "../akira"
 
-// Disks & Devices popup: removable drives with size/use; a selected row shows OPEN, MOUNT/UNMOUNT, SAFELY REMOVE.
+// Disks & Devices popup like KDE's: click a drive to open it in the file manager, the eject button safely
+// removes its disk, right click opens a menu with the other actions. Fixed height (a popup that resizes while
+// shown vanishes), so actions live in a child popup instead of expanding rows.
 StatusMenu {
     id: menu
     property var drives
-    property var sel: null
     readonly property var list: drives ? drives.list : []
+    property var ctx: null   // right-click menu: { d, item, x, y }
 
     tab: "DEVICES // 装置"
     tabRight: list.length + (list.length === 1 ? " DRIVE" : " DRIVES")
     implicitWidth: 380
-    bodyHeight: Math.max(38, col.height + 6)
+    bodyHeight: Math.max(1, list.length) * 34 + 6
 
     Column {
         id: col
         x: 16; y: 32; width: parent.width - 32; spacing: 4
-        Text { visible: menu.list.length === 0; text: "NO REMOVABLE DEVICES"; height: 24
+        Text { visible: menu.list.length === 0; text: "NO REMOVABLE DEVICES"; height: 30; verticalAlignment: Text.AlignVCenter
                color: Theme.dim; font.family: Theme.display; font.pixelSize: 12; font.letterSpacing: 2 }
         Repeater {
             model: menu.list
-            delegate: Column {
+            delegate: MenuRow {
                 id: row
                 required property var modelData
                 readonly property var d: modelData
-                readonly property bool open: !!menu.sel && menu.sel.path === d.path
-                width: col.width; spacing: 4
-                MenuRow {
-                    icon: "drive"
-                    label: row.d.label
-                    info: row.d.mount ? Logic.fmtBytes(row.d.used) + " / " + Logic.fmtBytes(row.d.size) : Logic.fmtBytes(row.d.size)
-                    active: row.open
-                    onClicked: menu.sel = row.open ? null : row.d
-                    // used space, like KDE's free-space bar
-                    Rectangle { visible: !!row.d.mount; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 32; rightMargin: 10; bottomMargin: 3 }
-                                height: 2; color: Theme.line2
-                                Rectangle { width: parent.width * Math.min(1, row.d.used / Math.max(1, row.d.size)); height: 2; color: Theme.dim } }
+                icon: "drive"
+                label: d.label
+                info: d.mount ? Logic.fmtBytes(d.used) + " / " + Logic.fmtBytes(d.size) : Logic.fmtBytes(d.size)
+                extraIcon: "eject"
+                active: !!menu.ctx && menu.ctx.d.path === d.path
+                onClicked: { menu.drives.open(d); menu.visible = false }
+                // used space, like KDE's free-space bar
+                Rectangle { visible: !!row.d.mount; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 32; rightMargin: 34; bottomMargin: 3 }
+                            height: 2; color: Theme.line2
+                            Rectangle { width: parent.width * Math.min(1, row.d.used / Math.max(1, row.d.size)); height: 2; color: Theme.dim } }
+                MouseArea {   // right click anywhere on the row: actions menu at the pointer
+                    anchors.fill: parent; acceptedButtons: Qt.RightButton
+                    onClicked: m => menu.ctx = { d: row.d, item: row, x: m.x, y: m.y }
                 }
-                Row {
-                    visible: row.open
-                    x: 32; spacing: 6; height: visible ? 24 : 0
-                    MenuBtn { label: "OPEN"; onClicked: { menu.drives.open(row.d); menu.visible = false } }
-                    MenuBtn { label: row.d.mount ? "UNMOUNT" : "MOUNT"; onClicked: row.d.mount ? menu.drives.unmount(row.d) : menu.drives.mount(row.d) }
-                    MenuBtn { label: "SAFELY REMOVE"; onClicked: { menu.drives.eject(row.d); menu.sel = null } }
+                Item {   // quick safely-remove button over the row's eject icon
+                    anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                    width: 30
+                    Rectangle { anchors { fill: parent; margins: 3 } color: ej.hovered ? "#22e0262b" : "transparent" }
+                    Icon { anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                           visible: ej.hovered; name: "eject"; size: 12; color: Theme.red }
+                    HoverHandler { id: ej }
+                    MouseArea { anchors.fill: parent; onClicked: menu.drives.eject(row.d) }
+                }
+            }
+        }
+    }
+
+    PopupWindow {
+        id: ctxMenu
+        readonly property var d: menu.ctx ? menu.ctx.d : null
+        readonly property var actions: !d ? [] : [
+            ["OPEN IN FILE MANAGER", () => menu.drives.open(d), true],
+            ["OPEN IN TERMINAL", () => menu.drives.terminal(d), true],
+            ["COPY PATH", () => menu.drives.copyPath(d), false, !d.mount],
+            [d.mount ? "UNMOUNT" : "MOUNT", () => d.mount ? menu.drives.unmount(d) : menu.drives.mount(d), false],
+            ["SAFELY REMOVE", () => menu.drives.eject(d), false]
+        ].filter(a => !a[3])
+        visible: !!menu.ctx
+        grabFocus: !Popups.noGrab
+        onVisibleChanged: if (!visible) menu.ctx = null
+        anchor.item: menu.ctx ? menu.ctx.item : col
+        anchor.rect.x: menu.ctx ? menu.ctx.x : 0
+        anchor.rect.y: menu.ctx ? menu.ctx.y : 0
+        implicitWidth: 210; implicitHeight: items.height + 10
+        color: "transparent"
+        Rectangle {
+            anchors.fill: parent; color: "#0b0c11"; border { width: 1; color: Theme.line2 }
+            Rectangle { width: 2; height: parent.height; color: Theme.red }
+            Column {
+                id: items
+                x: 5; y: 5; width: parent.width - 10
+                Repeater {
+                    model: ctxMenu.actions
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: items.width; height: 26
+                        color: h.hovered ? "#14161f" : "transparent"
+                        HoverHandler { id: h }
+                        Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData[0]
+                               color: h.hovered ? Theme.red : Theme.fg; font.family: Theme.display; font.pixelSize: 11; font.letterSpacing: 1.5 }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: { const a = parent.modelData; menu.ctx = null; a[1](); if (a[2]) menu.visible = false }
+                        }
+                    }
                 }
             }
         }
