@@ -1,0 +1,29 @@
+#!/bin/bash
+# desktop-mem: memory used by the desktop itself (compositor, shell, helpers, background services) for the current user.
+# PSS (shared pages split between the processes that use them), so the total is not inflated by shared libraries.
+# User apps (browsers, chat, editors, games, terminals, claude) are excluded so sessions can be compared.
+# Usage: desktop-mem [label]   → prints a table and appends a summary to ~/.local/state/desktop-mem.log
+APPS='^(chrome|brave|zen|firefox|Discord|discord|zapzap|ZapZap|unityhub|Unity|code|electron|steam|steamwebhelper|claude|node|kitty|obsidian|spotify|heroic|dolphin|mousepad|kate|okular|gwenview|haruna|mpv|obs|kdenlive|losslesscut|scrcpy|rofi|satty|wev|plasma-systemmo|nwg-|zsh|bash|fish|sh|sleep|ps|awk|sort|head|cat|desktop-mem|input-leap|GitHub|Desktop Plus|crashpad|chrome_crashpad|Web Content|Isolated|RDD|Socket|WebExtensions|Privileged|Utility|MainThread|npm|kioworker|kitten|plasma-browser-|glycin-.*|playwright.*|QtWebEngineProc)'
+# Present in every session (audio, keyring, Sunshine, systemd, D-Bus...): reported apart
+COMMON='^(sunshine|pipewire|pipewire-pulse|wireplumber|gnome-keyring-d|ksecretd|kwalletd6|appimagelaunche|systemd|dbus-broker|dbus-broker-lau|dbus-daemon|ssh-agent|dconf-service|at-spi-bus-laun|at-spi2-registr|xdg-permission-|xdg-document-po|gvfsd.*|obexd|dmemcg-booster|arch-update.*|uwsm|p11-kit-server|(sd-pam))$'
+label=${1:-$XDG_CURRENT_DESKTOP}
+tmp=$(mktemp)
+for d in /proc/[0-9]*; do
+  [ "$(stat -c %u "$d" 2>/dev/null)" = "$(id -u)" ] || continue
+  c=$(cat "$d/comm" 2>/dev/null) || continue
+  # Processes with file capabilities (kwin_wayland: CAP_SYS_NICE) are not dumpable: root only, listed apart
+  p=$(awk '/^Pss:/{print $2}' "$d/smaps_rollup" 2>/dev/null) || { echo "$c" >> "$tmp.skip"; continue; }
+  [ -n "$p" ] || continue
+  printf '%s\t%s\n' "$p" "$c"
+done | awk -F'\t' -v apps="$APPS" '$2 !~ apps {s[$2]+=$1} END {for (c in s) printf "%d\t%s\n", s[c], c}' | sort -rn > "$tmp"
+total=$(awk '{t+=$1} END {print int(t/1024)}' "$tmp")
+common=$(awk -F'\t' -v re="$COMMON" '$2 ~ re {t+=$1} END {print int(t/1024)}' "$tmp")
+echo "== $label — desktop PSS by process (MB)"
+awk '$1>=2048 {printf "%6d  %s\n", $1/1024, $2}' "$tmp" | head -40
+echo "   (+ $(awk '$1<2048' "$tmp" | wc -l) small processes)"
+[ -s "$tmp.skip" ] && echo "   not measured (root only): $(sort -u "$tmp.skip" | tr '\n' ' ')"
+echo "TOTAL desktop PSS: $total MB  =  desktop-specific $((total-common)) MB  +  common services $common MB"
+free -m | awk 'NR==2 {print "System used: " $3 " MB of " $2 " MB"}'
+mkdir -p ~/.local/state
+echo "$(date -Is) $label desktop_pss_mb=$total specific_mb=$((total-common)) common_mb=$common system_used_mb=$(free -m | awk 'NR==2{print $3}') uptime_min=$(awk '{print int($1/60)}' /proc/uptime)" >> ~/.local/state/desktop-mem.log
+rm -f "$tmp" "$tmp.skip"
