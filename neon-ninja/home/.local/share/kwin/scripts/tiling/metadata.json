@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{"Name": "Holman Alvarado"}],
+        "Description": "Hyprland-style dwindle tiling: Meta+T tiles one window, Meta+Alt+T the whole desktop",
+        "Id": "tiling",
+        "License": "MIT",
+        "Name": "Tiling",
+        "Version": "1"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

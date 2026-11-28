@@ -1,0 +1,13 @@
+{
+  "KPlugin": {
+    "Authors": [{"Name": "Holman Alvarado"}],
+    "Category": "Plasma Theme",
+    "Description": "Only the login splash of Akira on Plasma (ksplashrc points here). The rest of Akira is not a global theme: do not apply it.",
+    "Id": "org.holman.akira",
+    "License": "MIT",
+    "Name": "Akira (splash)",
+    "Version": "1"
+  },
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "X-Plasma-APIVersion": "2"
+}
