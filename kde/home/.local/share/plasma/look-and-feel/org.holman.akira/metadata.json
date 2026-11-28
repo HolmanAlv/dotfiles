@@ -2,7 +2,7 @@
   "KPlugin": {
     "Authors": [{"Name": "Holman Alvarado"}],
     "Category": "Plasma Theme",
-    "Description": "Only the login splash of Akira on Plasma (ksplashrc points here). The rest of Akira is not a global theme: do not apply it.",
+    "Description": "Splash and defaults of Akira on Plasma. Plasma rebuilds ~/.config/kdedefaults from contents/defaults at every login, so without it icons, Qt style and cursor fall back to Breeze. Do not apply it as a global theme: kde/install.sh sets Akira up.",
     "Id": "org.holman.akira",
     "License": "MIT",
     "Name": "Akira (splash)",

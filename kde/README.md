@@ -13,7 +13,7 @@ Shared Akira pieces (colors, fonts, kitty, prompt, SDDM greeter) live in [`akira
 | Login screen (root) | `pkexec bash "$PWD/akira/bin/sddm-switch.sh"` (SDDM, Akira greeter, Plasma as default session) |
 | Colors only (GTK too) | `sh akira/bin/apply-akira-colors.sh` |
 
-`install.sh` copies files (no symlinks into the repo) and keeps anything it replaces as `<file>.bak-YYYYMMDD`. Akira is not a global theme: no `plasma-apply-lookandfeel`, whose `--resetLayout` would replace the bar and dock. The look-and-feel package `org.holman.akira` only holds the splash. Wallpapers (`~/Pictures/Wallpapers/Akira.jpg`, `akira-poster-*.png`) are not in the repo; `akira/bin/make-akira-wallpaper.sh` makes the poster ones.
+`install.sh` copies files (no symlinks into the repo) and keeps anything it replaces as `<file>.bak-YYYYMMDD`. Akira is not a global theme: no `plasma-apply-lookandfeel`, whose `--resetLayout` would replace the bar and dock. The look-and-feel package `org.holman.akira` holds the splash and `contents/defaults`: Plasma rebuilds `~/.config/kdedefaults` from it at every login, and without it icons, Qt style and cursor fall back to Breeze. Wallpapers (`~/Pictures/Wallpapers/Akira.jpg`, `akira-poster-*.png`) are not in the repo; `akira/bin/make-akira-wallpaper.sh` makes the poster ones.
 
 ## What is what
 
