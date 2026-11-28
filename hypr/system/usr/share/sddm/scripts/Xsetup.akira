@@ -17,7 +17,9 @@ LOG=/var/log/akira-xsetup.log
         xrandr --setprovideroutputsource "$nv" "$other"
     fi
     xrandr --query | while read -r name state _; do
-        case $name in HDMI*) [ "$state" = connected ] && xrandr --output "$name" --auto --primary ;; esac
+        # Same mode as Plasma (2560x1440 @ 99.97 Hz): no monitor resync at login, which hid the splash (2026-11-28).
+        case $name in HDMI*) [ "$state" = connected ] && { xrandr --output "$name" --mode 2560x1440 --rate 99.97 --primary \
+            || xrandr --output "$name" --auto --primary; } ;; esac
     done
     if xrandr --query | grep -Eq '^HDMI[^ ]* connected.* [0-9]+x[0-9]+\+[0-9]+\+[0-9]+'; then
         xrandr --query | while read -r name _; do
