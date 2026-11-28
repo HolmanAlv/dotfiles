@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Akira power menu
+Comment=Power menu shortcut (KDE Akira)
+Exec=akira-power
+Icon=system-shutdown
+NoDisplay=true

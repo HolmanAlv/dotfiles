@@ -1,0 +1,3 @@
+#!/bin/sh
+# Ctrl+Alt+Del / Meta+X on KDE: toggle the Akira power menu; Plasma's logout screen if quickshell-kde is not running.
+qs -p "$HOME/.config/quickshell-kde" ipc call power toggle || exec qdbus6 org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt.promptAll

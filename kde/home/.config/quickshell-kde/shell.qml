@@ -7,6 +7,7 @@ import "akira"
 
 ShellRoot {
     Launcher {}
+    PowerMenu {}
     Variants {
         // No bar on the Sunshine virtual screens (tablet, third screen).
         model: Quickshell.screens.filter(s => !s.name.startsWith("Virtual-"))
