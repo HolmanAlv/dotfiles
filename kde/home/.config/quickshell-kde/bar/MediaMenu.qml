@@ -14,7 +14,7 @@ StatusMenu {
     tab: "MEDIA // 再生"
     tabRight: p ? p.identity.toUpperCase() : "NO PLAYER"
     implicitWidth: 380
-    bodyHeight: 214 + (players.length > 1 ? 32 : 0)
+    bodyHeight: 214 + 32   // room for the player switcher always: a second player appearing must not resize it while shown
 
     // Mpris position is not pushed while playing: re-read it every second while visible.
     Timer { running: menu.visible && !!menu.p && menu.p.isPlaying; interval: 1000; repeat: true

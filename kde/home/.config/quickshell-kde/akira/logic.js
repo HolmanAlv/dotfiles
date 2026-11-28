@@ -164,7 +164,7 @@ function fmtBytes(n) {
 
 function fmtDuration(sec) {
     if (!(sec > 0)) return "";
-    var h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+    var t = Math.round(sec / 60), h = Math.floor(t / 60), m = t % 60;   // round once, so 59.5 min carries into the hour
     return h > 0 ? h + "h " + (m < 10 ? "0" : "") + m + "m" : m + "m";
 }
 

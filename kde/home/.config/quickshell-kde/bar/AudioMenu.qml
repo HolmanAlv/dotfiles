@@ -14,8 +14,9 @@ StatusMenu {
 
     tab: "AUDIO // 音声"
     tabRight: sink ? Math.round(sink.audio.volume * 100) + "%" : ""
-    // header + slider + rows + header + slider
-    bodyHeight: 14 + 16 + 30 + sinks.length * 34 + 16 + 30 + sources.length * 34
+    // header + slider + rows + header + slider, fixed for 4 outputs and 3 inputs: a device that comes or goes
+    // (a Bluetooth headset) must not resize the popup while shown, or it vanishes (KWin).
+    bodyHeight: 14 + 16 + 30 + 4 * 34 + 16 + 30 + 3 * 34
 
     component Head: Text {
         color: Theme.dim; font.family: Theme.display; font.pixelSize: 11; font.letterSpacing: 2

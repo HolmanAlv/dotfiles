@@ -83,7 +83,12 @@ PanelWindow {
     // `qs -p ~/.config/quickshell-kde ipc call bar popup <wifi|bluetooth|brightness|media|audio|devices|battery|calendar>`
     IpcHandler {
         target: "bar"
-        function popup(name: string): void { Popups.noGrab = true; if (name === "calendar") clock.toggleCalendar(); else status.popup(name) }
+        // The popup reads noGrab while it is created inside the call; reset on every path (a close or an unknown name too)
+        function popup(name: string): void {
+            Popups.noGrab = true
+            if (name === "calendar") clock.toggleCalendar(); else status.popup(name)
+            Popups.noGrab = false
+        }
     }
     TrayMenu {
         id: tray

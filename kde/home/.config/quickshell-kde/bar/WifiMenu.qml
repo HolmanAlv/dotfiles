@@ -39,22 +39,22 @@ StatusMenu {
     Binding { target: menu.dev; property: "scannerEnabled"; value: menu.visible && Networking.wifiEnabled; when: !!menu.dev }
 
     function secured(n) { return n.security !== WifiSecurityType.Open && n.security !== WifiSecurityType.Owe }
-    function select(n) { sel = sel === n ? null : n; askPsk = false; armed = false }
+    function select(n) { sel = sel === n ? null : n; askPsk = false; armed = "" }
 
-    // Radio off and disconnect need a second click within 3 s (remote sessions ride on Wi-Fi).
-    property bool armed: false
-    Timer { id: disarm; interval: 3000; onTriggered: menu.armed = false }
-    function confirm(fn) {
-        if (!armed) { armed = true; disarm.restart(); return }
-        armed = false; disarm.stop(); fn()
+    // Radio off and disconnect need a second click on the same button within 3 s (remote sessions ride on Wi-Fi).
+    property string armed: ""   // "radio", "disc" or ""
+    Timer { id: disarm; interval: 3000; onTriggered: menu.armed = "" }
+    function confirm(kind, fn) {
+        if (armed !== kind) { armed = kind; disarm.restart(); return }
+        armed = ""; disarm.stop(); fn()
     }
 
     Row {
         x: 16; y: 32; spacing: 8
         MenuBtn {
-            label: !Networking.wifiEnabled ? "RADIO: OFF" : menu.armed && !menu.sel ? "CONFIRM OFF" : "RADIO: ON"
+            label: !Networking.wifiEnabled ? "RADIO: OFF" : menu.armed === "radio" ? "CONFIRM OFF" : "RADIO: ON"
             on: Networking.wifiEnabled
-            onClicked: Networking.wifiEnabled ? menu.confirm(() => Networking.wifiEnabled = false) : Networking.wifiEnabled = true
+            onClicked: Networking.wifiEnabled ? menu.confirm("radio", () => Networking.wifiEnabled = false) : Networking.wifiEnabled = true
         }
         Rectangle {
             visible: Networking.wifiEnabled
@@ -107,8 +107,8 @@ StatusMenu {
                 x: 32; spacing: 6; height: visible ? 24 : 0
                 MenuBtn {
                     visible: row.modelData.connected
-                    label: menu.armed ? "CONFIRM" : "DISCONNECT"
-                    onClicked: menu.confirm(() => row.modelData.disconnect())
+                    label: menu.armed === "disc" ? "CONFIRM" : "DISCONNECT"
+                    onClicked: menu.confirm("disc", () => row.modelData.disconnect())
                 }
                 MenuBtn {
                     visible: !row.modelData.connected && !menu.askPsk

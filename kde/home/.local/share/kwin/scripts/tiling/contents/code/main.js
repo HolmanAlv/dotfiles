@@ -93,6 +93,14 @@ function main() {
     const bare = new Set();   // windows whose title bar was removed here
     const maxed = new Set();  // maximized by the user: out of the tree until restored
     const check = new Set();  // their maximize state changed: read it when placing
+    // Unmaximized by this script, with the time: that change is not the user's. Only for 1 s, because a window that
+    // merely filled the area sends no signal at all, and a stale mark would swallow the user's next maximize.
+    const own = new Map();
+    function unmax(w) {
+        maxed.delete(id(w));
+        own.set(id(w), Date.now());
+        w.setMaximize(false, false);
+    }
     const base = new Map();   // window -> rect it was placed in; what differs was changed by the mouse
 
     const id = w => w.internalId.toString();
@@ -201,7 +209,9 @@ function main() {
             else desks.set(desk.id, {output: workspace.activeScreen, tree: null, cuts: [], all: true, focus: null});
             // Maximized windows join when tiling starts; maximizing one later takes it out
             for (const w of workspace.windowList()) {
-                if (tileable(w) && same(geo(w), areaOf(w))) w.setMaximize(false, false);
+                const k = id(w), was = maxed.delete(k);
+                if (tileable(w) && (was || same(geo(w), areaOf(w)))) unmax(w);
+                else if (was) maxed.add(k);
             }
             osd("Tiling on");
         }
@@ -226,7 +236,7 @@ function main() {
                 s = {output: w.output, tree: null, cuts: [], all: false, focus: null};
                 desks.set(desk.id, s);
             }
-            if (maxed.delete(k)) w.setMaximize(false, false);
+            if (maxed.has(k)) unmax(w);
             pick.set(k, true);
             osd("Tiled");
         }
@@ -302,6 +312,9 @@ function main() {
         w.desktopsChanged.connect(queue);
         w.outputChanged.connect(queue);
         w.maximizedChanged.connect(() => {
+            const t = own.get(id(w));
+            own.delete(id(w));
+            if (t && Date.now() - t < 1000) return;   // the script's own unmaximize, possibly before the new size arrives
             check.add(id(w));
             queue();
         });
@@ -319,7 +332,7 @@ function main() {
     });
     workspace.windowRemoved.connect(w => {
         for (const set of [bare, maxed, check]) set.delete(id(w));
-        for (const map of [base, pick, free]) map.delete(id(w));
+        for (const map of [base, pick, free, own]) map.delete(id(w));
         queue();
     });
     // New windows split the last focused tiled window, as in Hyprland

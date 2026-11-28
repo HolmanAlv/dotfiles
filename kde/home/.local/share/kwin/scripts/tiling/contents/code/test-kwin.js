@@ -85,4 +85,12 @@ assert.strictEqual(workspace.activeWindow, B);
 act(C); press("Tiling: window"); act(A); press("Tiling: window");   // nothing tiled
 act(B); hover(100, 300);
 assert.strictEqual(workspace.activeWindow, B);        // floating windows still need a click
+// Meta+Alt+T takes in a window the user maximized during the session, even when the client is slow to report its
+// restored size (KWin signals maximizedChanged while the frame still fills the area)
+B.frameGeometry = {x: 0, y: 0, width: 1000, height: 600};
+B.maximizedChanged.fire(); flush();                   // the user maximized B: it stays out of tiling
+B.setMaximize = function () { this.maximizedChanged.fire(); };   // unmaximize reported before the new size
+press("Tiling: toggle");
+assert.ok(B.noBorder && g(B)[2] < 1000, "maximized B joins tiling: " + g(B));
+press("Tiling: toggle");
 console.log("ok");

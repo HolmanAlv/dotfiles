@@ -41,6 +41,8 @@ test("fmtBytes, fmtDuration, monthShift, batteryText", () => {
   assert.equal(ctx.fmtDuration(0), "");
   assert.equal(ctx.fmtDuration(2700), "45m");
   assert.equal(ctx.fmtDuration(7500), "2h 05m");
+  assert.equal(ctx.fmtDuration(7170), "2h 00m");  // 1h 59.5m rounds up into the hours
+  assert.equal(ctx.fmtDuration(3590), "1h 00m");
   assert.deepEqual(j(ctx.monthShift(2026, 11, 1)), { year: 2027, month: 0 });
   assert.deepEqual(j(ctx.monthShift(2026, 0, -1)), { year: 2025, month: 11 });
   assert.equal(ctx.batteryText(1), "CHARGING");

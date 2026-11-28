@@ -15,7 +15,8 @@ StatusMenu {
     tab: "DISPLAY // 輝度"
     tabRight: nl.enabled && !nl.inhibited && !nl.daylight ? "FILTER " + nl.temp + "K" : ""
     implicitWidth: 360
-    bodyHeight: 76 + displays.length * 50
+    // Fixed height (room for 2 displays): the list arrives after the popup is shown, and a resize while shown hides it.
+    bodyHeight: 76 + 2 * 50
 
     readonly property string q: "qdbus6 org.kde.ScreenBrightness "
     Process {

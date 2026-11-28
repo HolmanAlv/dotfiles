@@ -14,7 +14,10 @@ StatusMenu {
     tab: "DEVICES // 装置"
     tabRight: list.length + (list.length === 1 ? " DRIVE" : " DRIVES")
     implicitWidth: 380
-    bodyHeight: Math.max(1, list.length) * 34 + 6
+    // Fixed height: a popup that resizes while shown vanishes (KWin), and ejecting drops a row with it open.
+    // ponytail: more than maxRows drives overflow the panel; add a Flickable if that ever happens.
+    readonly property int maxRows: 4
+    bodyHeight: maxRows * 34 + 6
 
     Column {
         id: col

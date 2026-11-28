@@ -37,8 +37,9 @@ QtObject {
     function unmount(d) { run('udisksctl unmount -b "$1"', d.path) }
     // Unmount every mounted filesystem of the disk, then power it off (KDE's "Safely remove").
     function eject(d) {
-        run('for p in $(lsblk -lnpo PATH,MOUNTPOINT "$1" | awk \'NF>=2{print $1}\'); do udisksctl unmount -b "$p" || exit 1; done; '
-            + 'udisksctl power-off -b "$1" && notify-send -a Devices -i drive-removable-media "Safe to remove" "$1"'
-            + ' || notify-send -a Devices -i dialog-error "Could not remove" "$1 is busy"', d.disk)
+        // A failed unmount (a file still open on it) must say so too, or the stick gets pulled while mounted
+        run('busy() { notify-send -a Devices -i dialog-error "Could not remove" "$1 is busy"; exit 1; }; '
+            + 'for p in $(lsblk -lnpo PATH,MOUNTPOINT "$1" | awk \'NF>=2{print $1}\'); do udisksctl unmount -b "$p" || busy "$1"; done; '
+            + 'udisksctl power-off -b "$1" && notify-send -a Devices -i drive-removable-media "Safe to remove" "$1" || busy "$1"', d.disk)
     }
 }

@@ -12,6 +12,5 @@ Singleton {
         if (current && current !== l) current.close()
         current = l
         l.active = true
-        noGrab = false
     }
 }
