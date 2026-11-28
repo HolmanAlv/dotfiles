@@ -28,11 +28,10 @@ Rectangle {
     Repeater { id: sessRep; model: sessionModel; Item { property string nm: model.name } }
 
     Component.onCompleted: {
-        // Default: Hyprland via uwsm when present, else the last used session.
+        // Default: Plasma when present (2026-11-28, Hyprland is only a fallback), else the last used session.
         sessionIndex = sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0;
         for (var i = 0; i < sessRep.count; i++) {
-            var n = sessRep.itemAt(i).nm.toLowerCase();
-            if (n.indexOf("hyprland") >= 0 && n.indexOf("uwsm") >= 0) { sessionIndex = i; break; }
+            if (sessRep.itemAt(i).nm.toLowerCase().indexOf("plasma") >= 0) { sessionIndex = i; break; }
         }
         pwInput.forceActiveFocus();
     }
