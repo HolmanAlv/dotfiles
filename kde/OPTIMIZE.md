@@ -10,7 +10,10 @@ KWin is root-only (CAP_SYS_NICE makes it non-dumpable): read with `pkexec` from 
 | Hyprland (2026-11-24) | 437 | included | Hyprland itself is counted |
 | Plasma, Neon Ninja (2026-11-24) | 567 | not counted | |
 | Plasma Akira, before (2026-11-28) | 486 | 233 | 719 with KWin |
-| Plasma Akira, after | _pending_ | _pending_ | |
+| Plasma Akira, after (2026-11-28) | 423 | 216 | 639 with KWin: -80 MB |
+
+The changes themselves account for ~20 MB (kaccess 11, gmenudbusmenuproxy 4, kded6 28 → 23). The rest is run-to-run variance
+(qs 111 → 85, plasmashell 197 → 181, KWin 233 → 216 with nothing changed in them), so expect ±30 MB between logins.
 
 ## Fixes before measuring (2026-11-28)
 
