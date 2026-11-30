@@ -67,6 +67,15 @@ PanelWindow {
         Divider {}
         StatusIcons { id: status; screen: bar.screen }
         Divider {}
+        Item {   // Akira power menu (lock, suspend, log out, reboot, shut down), same as Ctrl+Alt+Del
+            width: 26; height: Theme.barHeight
+            Icon { anchors.centerIn: parent; name: "shutdown"; size: 16; color: pwr.containsMouse ? Theme.red : "#c9ccd5" }
+            MouseArea {
+                id: pwr
+                anchors.fill: parent; hoverEnabled: true
+                onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/akira-power"])
+            }
+        }
         Item {
             id: chev
             width: 26; height: Theme.barHeight

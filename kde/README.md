@@ -19,7 +19,7 @@ Shared Akira pieces (colors, fonts, kitty, prompt, SDDM greeter) live in [`akira
 
 | Piece | Where |
 |---|---|
-| Top bar, launcher (Meta, Meta+Space), power menu, popups (Wi-Fi, audio, brightness, battery, media, drives, tray) | `home/.config/quickshell-kde`, run by `quickshell-kde.service` |
+| Top bar, launcher (Meta, Meta+Space), power menu (bar button before the tray arrow), popups (Wi-Fi, audio, brightness, battery, media, drives, tray) | `home/.config/quickshell-kde`, run by `quickshell-kde.service` |
 | Plasma style "Square": popups and panels with the chamfered corner and red marks | `make-square-theme.py` → `home/.local/share/plasma/desktoptheme/Square` |
 | Window decoration "Akira" (Aurorae): chamfered title bar, red top line, line buttons | `make-aurorae-theme.py` → `home/.local/share/aurorae/themes/Akira` |
 | Dock, desktop (no icons) | `home/.config/plasma-org.kde.plasma.desktop-appletsrc`, `plasmashellrc` |
