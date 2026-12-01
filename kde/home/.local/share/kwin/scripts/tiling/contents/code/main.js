@@ -110,6 +110,14 @@ function main() {
     const areaOf = w => workspace.clientArea(KWin.MaximizeArea, w.output, workspace.currentDesktop);
     const osd = text => callDBus("org.kde.plasmashell", "/org/kde/osdService", "org.kde.osdService", "showText", "view-grid-symbolic", text);
     const inTree = (s, k) => !!s && leaves(s.tree).includes(k);
+    // The Quickshell bar lights its tiling button from this: a no-op bus call it reads with dbus-monitor
+    let shown = null;
+    function report() {
+        const on = !!(state() && state().all);
+        if (on === shown) return;
+        shown = on;
+        callDBus("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner", "akira.tiling." + (on ? "on" : "off"));
+    }
 
     const timer = new QTimer();
     timer.singleShot = true;
@@ -124,6 +132,7 @@ function main() {
     }
 
     function retile() {
+        report();
         const all = workspace.windowList();
         for (const w of all) {
             if (check.delete(id(w))) {

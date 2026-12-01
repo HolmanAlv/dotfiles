@@ -65,6 +65,32 @@ PanelWindow {
             tip: sensors.gpu ? "VRAM  " + sensors.gpu.vramUsedMiB + " / " + sensors.gpu.vramTotalMiB + " MiB  ·  " + sensors.gpu.temp + "°" : "GPU  n/a"
         }
         Divider {}
+        Item {   // Tiling on/off for this desktop, same as Meta+Alt+T; lit while the desktop tiles
+            id: tile
+            property bool on: false
+            width: 26; height: Theme.barHeight
+            Rectangle { anchors.fill: parent; visible: tile.on; color: "#22e0262b"
+                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 2; color: Theme.red } }
+            Icon { anchors.centerIn: parent; name: "tile"; size: 16; color: tile.on || tl.containsMouse ? Theme.red : "#c9ccd5" }
+            MouseArea {
+                id: tl
+                anchors.fill: parent; hoverEnabled: true
+                onClicked: Quickshell.execDetached(["qdbus6", "org.kde.kglobalaccel", "/component/kwin",
+                    "org.kde.kglobalaccel.Component.invokeShortcut", "Tiling: toggle"])
+            }
+            // The KWin script "tiling" reports its state as a no-op NameHasOwner("akira.tiling.on|off") call
+            Process {
+                running: true
+                command: ["dbus-monitor", "--session", "type='method_call',member='NameHasOwner',arg0namespace='akira.tiling'"]
+                stdout: SplitParser {
+                    onRead: line => {
+                        if (line.includes('"akira.tiling.on"')) tile.on = true
+                        else if (line.includes('"akira.tiling.off"')) tile.on = false
+                    }
+                }
+            }
+        }
+        Divider {}
         StatusIcons { id: status; screen: bar.screen }
         Divider {}
         Item {   // Akira power menu (lock, suspend, log out, reboot, shut down), same as Ctrl+Alt+Del

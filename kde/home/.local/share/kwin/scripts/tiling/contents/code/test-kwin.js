@@ -36,7 +36,8 @@ function QTimer() {
     this.start = () => timers.push(this);
 }
 const registerShortcut = (name, text, keys, fn) => { shortcuts[name] = fn; };
-const callDBus = () => {};
+const bar = [];   // tiling state sent to the Quickshell bar
+const callDBus = (...a) => { if (a[3] === "NameHasOwner") bar.push(a[4]); };
 eval(src);
 
 const flush = () => timers.splice(0).forEach(t => t.timeout.fire());
@@ -63,7 +64,9 @@ assert.deepStrictEqual([g(B), g(C)], [[400, 100, 300, 200], [800, 100, 300, 200]
 B.frameGeometry = {x: 420, y: 120, width: 320, height: 240};   // moved by hand while floating
 press("Tiling: toggle");
 assert.ok([A, B, C].every(w => w.noBorder && g(w)[1] <= 301));
+assert.strictEqual(bar[bar.length - 1], "akira.tiling.on");
 press("Tiling: toggle");
+assert.strictEqual(bar[bar.length - 1], "akira.tiling.off");
 assert.deepStrictEqual([g(A), g(B), g(C)], [[10, 100, 300, 200], [420, 120, 320, 240], [800, 100, 300, 200]]);
 assert.ok([A, B, C].every(w => !w.noBorder));
 // Focus follows the mouse over tiled windows only, never through a window on top
