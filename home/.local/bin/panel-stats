@@ -1,6 +1,7 @@
 #!/bin/bash
-# CPU, RAM y red (cable o WiFi) para el genmon del panel. Solo builtins de bash por tick; nmcli solo cada 30 s o al cambiar el estado.
-f=${XDG_RUNTIME_DIR:-/tmp}/panel-stats   # contadores del tick anterior (CPU y bytes de red)
+# CPU y RAM para el genmon del panel; `panel-stats net`: red (cable o WiFi) en otro genmon, con clic al editor. Solo builtins de bash por tick; nmcli solo cada 30 s o al cambiar el estado.
+mode=$1   # se guarda: más abajo set -- pisa $1
+f=${XDG_RUNTIME_DIR:-/tmp}/panel-stats${mode:+-$mode}   # uno por genmon; contadores del tick anterior (CPU y bytes de red)
 
 read -r _ a b c idle io d e g _ < /proc/stat
 tot=$((a+b+c+idle+io+d+e+g)) idle=$((idle+io))
@@ -37,7 +38,7 @@ read -r p_tot p_idle p_rx p_tx p_now p_ifc 2>/dev/null < "$f"
 echo "$tot $idle ${rx:-0} ${tx:-0} $now $ifc" > "$f"
 
 # conectividad real (NM hace la comprobación HTTP) y nombre de la red; ssid al final porque puede llevar espacios
-if [ "$op" = up ]; then
+if [ "$mode" = net ] && [ "$op" = up ]; then
     read -r n_now n_key nm ssid 2>/dev/null < "$f-nm"
     key=$ifc$op${gw:-0}
     if [ "$key" != "$n_key" ] || ((now-n_now > 30000000)) || [ -n "$gw" -a "$nm" != full ]; then
@@ -93,5 +94,9 @@ elif [ "$nm" != full ]; then
 else
     printf -v net "$w ↓%4s ↑%4s" "$down" "$up"; tip="$ssid · señal $sig%"
 fi
-printf "<txt><span%s>$I\U000f0ee0$E %3d%%</span>  <span%s>$I\U000f035b$E %s</span>  %s</txt><tool>CPU %d%%\nRAM %s / %s (%d%%)\n%s</tool><txtclick>nm-connection-editor</txtclick>\n" \
-    "$cpu_c" "$cpu" "$ram_c" "${ram}G" "$net" "$cpu" "$ram" "${tot_ram} GiB" "$ram_pct" "$tip"
+if [ "$mode" = net ]; then
+    printf "<txt>  %s</txt><tool>%s</tool><txtclick>nm-connection-editor</txtclick>\n" "$net" "$tip"
+else
+    printf "<txt><span%s>$I\U000f0ee0$E %3d%%</span>  <span%s>$I\U000f035b$E %s</span></txt><tool>CPU %d%%\nRAM %s / %s (%d%%)</tool>\n" \
+        "$cpu_c" "$cpu" "$ram_c" "${ram}G" "$cpu" "$ram" "${tot_ram} GiB" "$ram_pct"
+fi

@@ -23,6 +23,7 @@
         <value type="int" value="17"/>
         <value type="int" value="9"/>
         <value type="int" value="28"/>
+        <value type="int" value="29"/>
         <value type="int" value="27"/>
         <value type="int" value="8"/>
         <value type="int" value="11"/>
@@ -168,6 +169,14 @@
     </property>
     <property name="plugin-28" type="string" value="genmon">
       <property name="command" type="string" value="panel-stats"/>
+      <property name="use-label" type="bool" value="false"/>
+      <property name="update-period" type="int" value="2000"/>
+      <property name="font" type="string" value="JetBrainsMono NF 9"/>
+      <property name="text" type="string" value="(genmon)"/>
+      <property name="enable-single-row" type="bool" value="true"/>
+    </property>
+    <property name="plugin-29" type="string" value="genmon">
+      <property name="command" type="string" value="panel-stats net"/>
       <property name="use-label" type="bool" value="false"/>
       <property name="update-period" type="int" value="2000"/>
       <property name="font" type="string" value="JetBrainsMono NF 9"/>
