@@ -93,5 +93,5 @@ elif [ "$nm" != full ]; then
 else
     printf -v net "$w ↓%4s ↑%4s" "$down" "$up"; tip="$ssid · señal $sig%"
 fi
-printf "<txt><span%s>$I\U000f0ee0$E %3d%%</span>  <span%s>$I\U000f035b$E %s</span>  %s</txt><tool>CPU %d%%\nRAM %s / %s (%d%%)\n%s</tool>\n" \
+printf "<txt><span%s>$I\U000f0ee0$E %3d%%</span>  <span%s>$I\U000f035b$E %s</span>  %s</txt><tool>CPU %d%%\nRAM %s / %s (%d%%)\n%s</tool><txtclick>nm-connection-editor</txtclick>\n" \
     "$cpu_c" "$cpu" "$ram_c" "${ram}G" "$net" "$cpu" "$ram" "${tot_ram} GiB" "$ram_pct" "$tip"
