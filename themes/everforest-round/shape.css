@@ -1,0 +1,15 @@
+/* Todo redondo con una sola curva: 14px, igual que RADIUS en theme.env (lo usan GTK3 y, vía @import, GTK4/libadwaita).
+   Lo que mide menos de 28px de alto queda círculo. El CSS de usuario tiene prioridad sobre el tema sin importar la especificidad. */
+/* -gtk-outline-radius es el anillo de foco de GTK3; GTK4 no lo conoce y solo avisa por stderr */
+* { border-radius: 14px; -gtk-outline-radius: 14px; }
+/* la esquina exterior de las ventanas la recorta picom: si GTK también la redondea, asoma el marco negro de xfwm4 */
+window:not(.csd) { border-radius: 0; }
+/* la notificación es una de esas ventanas, pero dibuja su contorno: debe seguir la curva. 1px, como ventanas, rofi y Plank */
+#XfceNotifyWindow { border-radius: 14px; border-width: 1px; }
+/* sin cajas: GTK3 no recorta a los hijos, y el contenido rectangular tapa el arco del contorno */
+.frame, frame > border { border-color: transparent; }
+/* escritorios: número dentro de un círculo (bin/theme quita las miniaturas y deja de nombre el número). Margen: (34 - 18) / 2 centra el círculo en el panel */
+#pager-4 button { min-width: 18px; min-height: 18px; padding: 0; margin: 8px 2px; background-color: alpha(@theme_fg_color, 0.1); }
+#pager-4 button:checked { background-color: @theme_selected_bg_color; color: @theme_bg_color; }
+/* el separador de la punta izquierda del panel invade el arco */
+#separator-25 { opacity: 0; }

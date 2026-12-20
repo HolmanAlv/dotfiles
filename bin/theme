@@ -18,17 +18,19 @@ for w in $WALLS; do
     [ -f "$T/walls/$w" ] || { echo "theme: no existe walls/$w" >&2; exit 1; }
 done
 # Validar antes de tocar nada: un tema a medias es peor que no cambiar
-for d in "$HOME/.themes/$GTK" "$HOME/.local/share/icons/$ICONS" "$HOME/.local/share/icons/$CURSOR"; do
+for d in "$HOME/.themes/$GTK" "$HOME/.local/share/themes/${XFWM:-Square}" "$HOME/.local/share/icons/$ICONS" "$HOME/.local/share/icons/$CURSOR"; do
     [ -d "$d" ] || { echo "theme: falta $d (ejecuta install.sh)" >&2; exit 1; }
 done
 
-# Las configs enlazadas importan desde aquí (alacritty, rofi, p10k, legcord)
+# Las configs enlazadas importan desde aquí (kitty, rofi, p10k, legcord)
 ln -sfn "$T" "$HOME/.config/theme"
 
 # GTK, iconos y cursor: las apps GTK3, el panel y xfwm4 cambian en vivo
 xfconf-query -c xsettings -p /Net/ThemeName -s "$GTK"
 xfconf-query -c xsettings -p /Net/IconThemeName -s "$ICONS"
 xfconf-query -c xsettings -p /Gtk/CursorThemeName -s "$CURSOR"
+# Bordes de ventana: XFWM en theme.env, por defecto Square (extras/make-xfwm4-square.py explica por qué Round)
+xfconf-query -c xfwm4 -p /general/theme -s "${XFWM:-Square}"
 # Portal/libadwaita/Electron/navegadores leen gsettings
 gsettings set org.gnome.desktop.interface gtk-theme "$GTK"
 gsettings set org.gnome.desktop.interface icon-theme "$ICONS"
@@ -36,12 +38,19 @@ gsettings set org.gnome.desktop.interface cursor-theme "$CURSOR"
 gsettings set org.gnome.desktop.interface color-scheme "prefer-$MODE"
 mkdir -p "$HOME/.icons/default" "$HOME/.config/gtk-4.0"
 printf '[Icon Theme]\nInherits=%s\n' "$CURSOR" > "$HOME/.icons/default/index.theme"
-# GTK4 no lee el tema por nombre: se importa su CSS + las reglas cuadradas (apps GTK4 se reinician para verlo)
+# GTK4 no lee el tema por nombre: se importa su CSS + la forma del tema (apps GTK4 se reinician para verlo)
+# Ahí tema y usuario son un solo proveedor y gana la especificidad: el * de shape.css pierde contra los radios 0 de
+# Colloid. Con RADIUS se importa una copia con esos radios cambiados (sus assets resuelven por el enlace de abajo)
+RADIUS=${RADIUS:-0}
 ln -sfn "$HOME/.themes/$GTK/gtk-4.0/assets" "$HOME/.config/gtk-4.0/assets"
 for f in gtk gtk-dark; do
-    rm -f "$HOME/.config/gtk-4.0/$f.css"
-    printf '@import url("file://%s");\n@import url("file://%s");\n' \
-        "$HOME/.themes/$GTK/gtk-4.0/$f.css" "$HOME/.config/gtk-3.0/gtk.css" > "$HOME/.config/gtk-4.0/$f.css"
+    c=$HOME/.themes/$GTK/gtk-4.0/$f.css
+    rm -f "$HOME/.config/gtk-4.0/$f.css" "$HOME/.config/gtk-4.0/colloid-$f.css"
+    if [ "$RADIUS" -gt 0 ]; then
+        sed "s/radius: 0;/radius: ${RADIUS}px;/" "$c" > "$HOME/.config/gtk-4.0/colloid-$f.css"
+        c=$HOME/.config/gtk-4.0/colloid-$f.css
+    fi
+    printf '@import url("file://%s");\n@import url("file://%s");\n' "$c" "$HOME/.config/gtk-3.0/gtk.css" > "$HOME/.config/gtk-4.0/$f.css"
 done
 
 # Fondos en todos los monitores: el escritorio N usa la N-ésima de WALLS. Además de los que ya existen,
@@ -79,8 +88,35 @@ if command -v spicetify >/dev/null &&
         spicetify apply -q >/dev/null || echo "theme: spicetify apply falló (¿falta 'spicetify backup apply'?)" >&2
 fi
 
-# Alacritty recarga al cambiar su config
-touch "$HOME/.config/alacritty/alacritty.toml"
+# Forma: RADIUS (theme.env) es la curva de ventanas y panel; sin definir, todo recto. La de GTK va en shape.css.
+# Solo si cambia: picom parpadea al recargar. Panel y portal leen gtk.css al arrancar; las apps abiertas, al reiniciarlas
+f=$HOME/.config/picom/picom.conf
+if ! grep -q "^corner-radius = $RADIUS;" "$f"; then
+    # picom vigila su config y se recarga solo; no mandarle SIGUSR1 además: la doble recarga lo mata
+    sed -i "s/^corner-radius = [0-9]*;/corner-radius = $RADIUS;/" "$f"
+    # Burbuja: más corta y centrada, pero anclada al borde (flotando, p=0, el panel oculto ya no reaparece con el ratón)
+    # El panel mide size+1. Redondo, 34px como botones y campos: más bajo, la curva ocupa toda su altura y queda en semicírculo
+    if [ "$RADIUS" -gt 0 ]; then length=98 size=33 snap=12 rows=1 mini=false ws=; else length=100 size=26 snap=8 rows=2 mini=true ws="Workspace "; fi
+    xfconf-query -c xfce4-panel -p /panels/panel-1/length -s "$length"
+    xfconf-query -c xfce4-panel -p /panels/panel-1/size -s "$size"
+    pos=$(xfconf-query -c xfce4-panel -p /panels/panel-1/position)
+    xfconf-query -c xfce4-panel -p /panels/panel-1/position -s "p=$snap;${pos#*;}"
+    xfconf-query -c xfce4-panel -p /plugins/plugin-4/rows -s "$rows"
+    xfconf-query -c xfce4-panel -p /plugins/plugin-4/miniature-view -s "$mini"
+    # Los botones del selector muestran el nombre del escritorio; xfsettingsd lo pasa en vivo a _NET_DESKTOP_NAMES
+    names() {
+        set --
+        for i in $(seq "$(xfconf-query -c xfwm4 -p /general/workspace_count)"); do set -- "$@" -t string -s "$ws$i"; done
+        xfconf-query -c xfwm4 -p /general/workspace_names "$@"
+    }
+    names
+    xfce4-panel -r || true
+    systemctl --user restart xdg-desktop-portal-gtk xfce4-notifyd || true
+    echo "forma: las apps abiertas la cogen al reiniciarlas (para todo: cerrar sesión)"
+fi
+
+# Kitty no relee su config sola: USR1 la recarga en todas las ventanas
+pkill -USR1 -x kitty || true
 
 if [ "${2:-}" = --system ]; then
     LOGIN_WALL=${LOGIN_WALL:-$WALL}

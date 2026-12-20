@@ -5,10 +5,12 @@ Default ya toma sus colores del tema GTK (XPM simbólicos): barra oscura, botone
 Aquí solo se cuadran las esquinas y se añade un contorno de 1px oscuro (*_shadow_2).
 Los PNG de sombreado de Default se descartan: look plano.
 Los botones (salvo el menú, que muestra el icono de la app) son los círculos de Fausto (Everforest-GTK-Theme).
+Genera también "Round", el mismo tema con 1px abajo para ventanas redondas (ver al final).
 
 uso: make-xfwm4-square.py [origen] [destino]
 """
 import pathlib
+import shutil
 import sys
 
 SRC = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/themes/Default/xfwm4")
@@ -106,3 +108,26 @@ if FAUSTO.is_dir():  # sin él se quedan los botones _ □ x de Default
 themerc = (SRC / "themerc").read_text().replace("button_spacing=2", "button_spacing=0")
 (DST / "themerc").write_text("# Generado por extras/make-xfwm4-square.py desde el Default de xfwm4\n" + themerc)
 print(f"{len(list(DST.glob('*.xpm')))} xpm -> {DST}")
+
+
+def last_row(xpm):
+    """El mismo XPM con solo su última fila (el contorno)."""
+    lines = xpm.splitlines()
+    start = next(i for i, l in enumerate(lines) if l.lstrip().startswith('"'))
+    w, h, ncolors = map(int, lines[start].strip('",').split()[:3])
+    return "\n".join(lines[:start] + [lines[start].replace(f"{w} {h} ", f"{w} 1 ", 1)]
+                     + lines[start + 1:start + 1 + ncolors] + [lines[start + ncolors + h]]) + "\n"
+
+
+# Round: para ventanas redondas. Con corner-radius, picom (glx) pinta un aro del ancho del lado más fino del marco
+# (izquierda, derecha o abajo) por todo el perímetro, también sobre la barra: con 5px tapa la parte alta de los botones.
+# Con 1px abajo el aro es el contorno. Los lados conservan sus 5px para redimensionar.
+ROUND = DST.parent.parent / "Round/xfwm4"
+shutil.copytree(DST, ROUND, dirs_exist_ok=True)
+for state in ("active", "inactive"):
+    (ROUND / f"bottom-{state}.xpm").write_text(last_row((DST / f"bottom-{state}.xpm").read_text()))
+# Maximizada, xfwm4 quita frame_border_top filas de arriba: con 5 corta el círculo, que empieza en la fila 3
+themerc = (DST / "themerc").read_text()
+assert "frame_border_top=5" in themerc
+(ROUND / "themerc").write_text(themerc.replace("frame_border_top=5", "frame_border_top=2"))
+print(f"Round -> {ROUND}")

@@ -18,7 +18,7 @@ Highlights: generated Plasma style and Aurorae decoration with chamfered corners
 
 ## XFCE
 
-Arch + XFCE (X11) con Everforest Dark Hard, bordes cuadrados y temas intercambiables.
+Arch + XFCE (X11) con Everforest Dark Hard, bordes cuadrados (o todo redondo con `everforest-round`) y temas intercambiables.
 
 ![Escritorio](screenshots/desktop.png)
 
@@ -35,6 +35,7 @@ Arch + XFCE (X11) con Everforest Dark Hard, bordes cuadrados y temas intercambia
 ./install.sh --no-pkgs  # sin pacman/yay
 ./install.sh --capture  # al revés: trae al repo lo que cambiaste en el equipo (luego git status)
 theme gruvbox           # cambiar de tema (en vivo)
+theme everforest-round  # everforest con todo redondo; theme everforest lo devuelve a cuadrado (para verlo en todo: cerrar sesión)
 theme everforest --system   # además el login (LightDM, pide sudo): drop-in en /etc/xdg/lightdm/lightdm-gtk-greeter.conf.d, assets en /usr/local/share
 ```
 
@@ -47,7 +48,7 @@ theme everforest --system   # además el login (LightDM, pide sudo): drop-in en 
 ## Cómo está hecho
 
 - `home/` es un espejo de `~`. `install.sh` copia cada fichero (lo que ya existía distinto queda como `*.pre-dotfiles`), y los temas a `~/.local/share/dotfiles/themes`. Nada apunta al repo: se puede mover o borrar. Se edita en `~` y `--capture` lo trae de vuelta; `install.sh` pisa lo que no se haya capturado.
-- `~/.config/theme` es un enlace a `~/.local/share/dotfiles/themes/<nombre>`. Alacritty, Rofi, p10k y Legcord importan sus colores desde ahí, así que sus configs no cambian nunca.
+- `~/.config/theme` es un enlace a `~/.local/share/dotfiles/themes/<nombre>`. Kitty, Rofi, p10k y Legcord importan sus colores desde ahí, así que sus configs no cambian nunca.
 - `bin/theme` aplica el resto:
   - por xfconf: GTK, iconos, cursor y fondo;
   - por gsettings: libadwaita y Electron;
@@ -56,11 +57,12 @@ theme everforest --system   # además el login (LightDM, pide sudo): drop-in en 
 - fzf, bat, micro, cava, htop, git y ls usan los 16 colores ANSI de la terminal: siguen al tema sin fichero propio.
 - Tema GTK: [Colloid](https://github.com/vinceliuice/Colloid-gtk-theme) con `--tweaks normal` (botones `_ □ x` en círculo gris, no los puntos de colores tipo Mac); `install.sh` pone a 0 todo radio no circular en el CSS compilado.
 - Iconos: Zafiro (variante de Archcraft) arreglado, sin enlaces rotos y heredando solo temas que existen. Va en `extras/icons/Zafiro.tar.zst`.
-- Bordes de ventana: tema xfwm4 `Square`, generado con `extras/make-xfwm4-square.py`: barra oscura de 22px (`TITLE`), esquinas rectas y contorno oscuro de 1px del Default de xfwm4 (colores del tema GTK), con los botones redondos del Everforest-GTK-Theme de Fausto (PNG sin fondo, valen para cualquier tema).
-- Alacritty: fondo un tono más oscuro que el de las ventanas (bg_dim / hard) y selección gris.
+- Bordes de ventana: tema xfwm4 `Square` (o `Round`, ver Forma), generado con `extras/make-xfwm4-square.py`: barra oscura de 22px (`TITLE`), esquinas rectas y contorno oscuro de 1px del Default de xfwm4 (colores del tema GTK), con los botones redondos del Everforest-GTK-Theme de Fausto (PNG sin fondo, valen para cualquier tema).
+- Forma: cada tema trae `shape.css`, que importa `gtk.css`. `everforest` y `gruvbox` son cuadrados; `everforest-round` lleva una sola curva de 14px en todo (`RADIUS` en `theme.env`, `shape.css`, `rofi.rasi` y `plank/dock.theme`), con contorno de 1px, y lo que mide menos de 28px queda círculo. Con `corner-radius`, picom (`glx`) pinta alrededor de toda la ventana un aro del ancho del lado más fino del marco, también sobre la barra, y con los 5px de `Square` corta el círculo de los botones; por eso este tema usa `Round` (`XFWM` en `theme.env`), con 1px abajo: el aro es el contorno, y a cambio el borde inferior solo se agarra por ese píxel o por las esquinas. `Round` también baja `frame_border_top` de 5 a 2: maximizada, xfwm4 quita esas filas de arriba de la barra y con 5 también cortaba los botones. Las ventanas y el panel los recorta picom; en GTK4, `theme` genera una copia del CSS de Colloid con los radios cambiados, porque ahí tema y usuario son un solo proveedor y el `*` pierde por especificidad. El panel queda como burbuja anclada al borde (flotando no reaparece al ocultarse), de 34px como los botones, para que la curva deje tramo recto, y el selector de escritorios pasa a números en círculos. No cubre el login ni el interior de las apps con interfaz propia (VS Code, Brave, Zed, Spotify, Legcord). Las apps abiertas cogen la forma al reiniciarlas.
+- Kitty: fondo un tono más oscuro que el de las ventanas (bg_dim / hard), selección gris y pestañas abajo con la carpeta o el proceso en marcha. El terminal de xfce (Ctrl+Alt+T, Thunar) lo abre con `--single-instance` (`home/.local/share/xfce4/helpers/kitty.desktop`): un solo proceso para todas las ventanas, ~70 MiB con 10 abiertas frente a ~330 de Alacritty, y cada ventana nueva sale en ~60 ms. `theme` recarga los colores con `pkill -USR1 -x kitty`.
 - Panel: iconos monocromos (bandeja en modo simbólico y los `-symbolic` de `home/.local/share/icons/hicolor`, más `window > image` en gtk.css para los de bandeja antiguos como Clipman). Para cualquier otra app de bandeja, `extras/icons/tray-symbolic.tar.zst`: ~7000 `-symbolic` sacados de los iconos de panel de Everforest-Dark (`extras/make-tray-symbolic.py`; si una app nueva sale en color, añadir su nombre a `ALIASES`). Las que mandan imagen (Electron) se configuran en la app: Legcord usa `dsc-tray`. CPU, RAM y WiFi con genmon + `panel-stats` (solo builtins de bash, cada 2 s).
 - Apps Qt: `QT_QPA_PLATFORMTHEME=gtk3` en `.xprofile`, sin Kvantum. Hace falta volver a iniciar sesión.
-- Compositor: picom (`home/.config/picom/picom.conf`, arranca con `home/.config/autostart/picom.desktop`) en lugar del de xfwm4, que `install.sh` apaga. Sin sombras ni esquinas redondas; anima abrir/cerrar (escala + fundido) y mover/redimensionar (experimental: también al arrastrar y al recolocar del mosaico). Cuesta ~4 % más de un núcleo que xfwm4 con ventanas en movimiento; GPU igual.
+- Compositor: picom (`home/.config/picom/picom.conf`, arranca con `home/.config/autostart/picom.desktop`) en lugar del de xfwm4, que `install.sh` apaga. Sin sombras; `corner-radius` lo pone `theme` (picom recarga solo al cambiar su config: no mandarle además SIGUSR1, la doble recarga lo mata). Anima abrir/cerrar (escala + fundido) y mover/redimensionar (experimental: también al arrastrar y al recolocar del mosaico). Cuesta ~4 % más de un núcleo que xfwm4 con ventanas en movimiento; GPU igual. Las esquinas redondas no suben la CPU de picom y añaden unos 4 puntos de GPU con una ventana animada a 60 FPS.
 
 ## Mosaico (tiling)
 
@@ -90,7 +92,8 @@ Super+Alt+↑ era "maximizar" en xfwm4: ahora es de `tiling`, que fuera del mosa
 1. `cp -r themes/gruvbox themes/<nuevo>`.
 2. Editar en esa carpeta:
    - `theme.env` (nombres de GTK, iconos, cursor, btop, VS Code, Zed y Spicetify);
-   - `alacritty.toml`, `rofi.rasi`, `p10k.zsh`, `plank/dock.theme` y `legcord.css` (colores);
+   - `kitty.conf`, `rofi.rasi`, `p10k.zsh`, `plank/dock.theme` y `legcord.css` (colores);
+   - `shape.css` (cuadrado o redondo; con redondo, también `RADIUS` en `theme.env`);
    - los fondos, en `walls/` (`WALLS` en `theme.env`: uno por escritorio; `LOGIN_WALL` para el login).
 3. Si Colloid tiene ese esquema (nord, dracula, catppuccin), compilarlo como en `install.sh`.
 

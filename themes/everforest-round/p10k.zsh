@@ -1,0 +1,1 @@
+../everforest/p10k.zsh

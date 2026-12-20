@@ -1,0 +1,7 @@
+#!/bin/sh
+# QCA9377 (ath10k): tras una suspensión larga el equipo no volvía (pantalla negra, sin respuesta, los
+# logs acaban en "PM: suspend entry"). Se saca el driver antes de dormir y se vuelve a cargar al despertar.
+case $1 in
+    pre)  modprobe -r ath10k_pci ;;
+    post) modprobe ath10k_pci ;;
+esac
